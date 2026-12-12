@@ -8,15 +8,15 @@
 :root{--bg:#14161a;--panel:#1d2026;--text:#e8eaed;--dim:#8b919c;--ok:#4cc38a;--bad:#ef5b5b;--accent:#6aa9ff}
 @media (prefers-color-scheme:light){:root{--bg:#f4f5f7;--panel:#fff;--text:#1b1d21;--dim:#6b7280;--ok:#16a06a;--bad:#d33;--accent:#2563eb}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
-main{max-width:860px;margin:0 auto;padding:20px 16px 60px}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 60px}
 h1{font-size:1.4rem;margin:0 0 4px}.sub{color:var(--dim);margin:0 0 20px}
 .card{background:var(--panel);border-radius:12px;padding:18px;margin-bottom:16px}
 .lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .lesson{background:var(--panel);border:2px solid transparent;border-radius:10px;padding:12px;cursor:pointer;color:inherit;text-align:left;font:inherit}
 .lesson:hover:not(:disabled){border-color:var(--accent)}.lesson:disabled{opacity:.4;cursor:not-allowed}
 .lesson b{display:block}.lesson small{color:var(--dim)}.stars{color:#f5b942;letter-spacing:2px}
-#text{font:1.5rem/2.2rem ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;min-height:7rem}
-.done{color:var(--ok)}.cur{background:var(--accent);color:#000;border-radius:3px}.cur.err{background:var(--bad);color:#fff}
+#text{font:1.45rem/2.2rem ui-monospace,Consolas,monospace;white-space:pre-wrap;min-height:7rem}
+.done{color:var(--ok)}.c.cur{outline:2px solid var(--accent);outline-offset:-1px}.cur{background:var(--accent);color:#000;border-radius:3px}.cur.err{background:var(--bad);color:#fff}
 .stats{display:flex;gap:24px;color:var(--dim);margin-top:8px}.stats b{color:var(--text)}
 #kb{display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:10px;user-select:none}
 .row{display:flex;gap:6px}.key{width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:600 1rem ui-monospace,monospace;background:var(--panel);border-bottom:3px solid var(--f);color:var(--text);position:relative}
@@ -135,16 +135,17 @@ function start(i){
   $("tip").textContent=i<FJ.length?FJ[i].tip:"Type full sentences. Look at the screen, not the keys.";
   $("result").classList.add("hidden");show("play");
   drawKb(i<FJ.length?unlockedLetters(i)+" ":"abcdefghijklmnopqrstuvwxyz ,.;");
-  paint();
+  build();paint();
 }
 function esc(c){return c==="<"?"&lt;":c==="&"?"&amp;":c}
+function build(){$("text").innerHTML=cur.text.split("").map(function(c){return '<span class="c">'+esc(c)+"</span>"}).join("");cur.sp=$("text").children}
 function paint(){
-  var t=cur.text,h='<span class="done">'+t.slice(0,cur.pos).split("").map(esc).join("")+"</span>";
-  var c=t[cur.pos]||"";h+='<span class="cur'+(cur.err?" err":"")+'">'+(c===" "?"&#9251;":esc(c))+"</span>"+t.slice(cur.pos+1).split("").map(esc).join("");
-  $("text").innerHTML=h;
+  var sp=cur.sp,p=cur.pos;
+  if(p>0)sp[p-1].className="c done";
+  if(sp[p])sp[p].className="c cur"+(cur.err?" err":"");
   var ms=cur.t0?Date.now()-cur.t0:0,sc=score(cur.correct,cur.errors,ms);
-  $("wpm").textContent=sc.wpm;$("acc").textContent=sc.acc;$("prog").textContent=Math.round(100*cur.pos/t.length);
-  if(c)hint(c)
+  $("wpm").textContent=sc.wpm;$("acc").textContent=sc.acc;$("prog").textContent=Math.round(100*p/cur.text.length);
+  if(cur.text[p])hint(cur.text[p])
 }
 document.addEventListener("keydown",function(e){
   if(!cur||cur.pos>=cur.text.length||e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1)return;
@@ -166,7 +167,7 @@ function finish(){
 renderMenu();
 
 // self-check (run `node index.html`-style via the extract in README): every lesson text uses only unlocked letters
-if(typeof module!=="undefined"){module.exports={makeText:makeText,unlockedLetters:unlockedLetters,FJ:FJ,TOTAL:TOTAL,score:score}}
+if(typeof module!=="undefined"){module.exports={start:start,getCur:function(){return cur},makeText:makeText,unlockedLetters:unlockedLetters,FJ:FJ,TOTAL:TOTAL,score:score}}
 </script>
 </body>
 </html>
