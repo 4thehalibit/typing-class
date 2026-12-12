@@ -1,7 +1,7 @@
 (function () {
 "use strict";
 var C = window.Core, $ = function (id) { return document.getElementById(id); };
-var COLORS = ["#c084fc", "#f472b6", "#fb923c", "#facc15", "#4cc38a", "#22d3ee", "#60a5fa", "#a78bfa", "#8b919c"];
+var COLORS = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return "var(--f" + i + ")"; }); // finger colors live in style.css per theme
 var FNAMES = ["Left pinky", "Left ring", "Left middle", "Left index", "Right index", "Right middle", "Right ring", "Right pinky", "Thumbs"];
 var NEXT_SITES = [["Monkeytype", "https://monkeytype.com", "clean, popular speed tests"], ["Keybr", "https://www.keybr.com", "adapts to your weak letters"], ["TypingClub", "https://www.typingclub.com", "more structured lessons"], ["Typing.com", "https://www.typing.com", "free courses and games"], ["10FastFingers", "https://10fastfingers.com", "quick tests and rankings"], ["Nitro Type", "https://www.nitrotype.com", "race other typists"]];
 var ROWS = ["1234567890-=", "qwertyuiop", "asdfghjkl;'", "zxcvbnm,./"], OFFS = [0, 1.5, 1.9, 0];
@@ -11,6 +11,18 @@ var prog = (function () { try { return JSON.parse(localStorage.getItem("typingcl
 ["stars", "best", "keys", "city"].forEach(function (k) { prog[k] = prog[k] || {}; }); prog.hist = prog.hist || [];
 function save() { try { localStorage.setItem("typingclass2", JSON.stringify(prog)); } catch (e) {} }
 function unlocked(i) { return prog.all || i === 0 || !!prog.stars[i - 1]; }
+
+// ---- look and feel (own storage key so Reset progress keeps accessibility choices) ----
+var look = (function () { try { return C.sanitizeSettings(JSON.parse(localStorage.getItem("typingclass-settings"))); } catch (e) { return C.sanitizeSettings(); } })();
+function applyLook() {
+  var r = document.documentElement;
+  look.theme === "auto" ? r.removeAttribute("data-theme") : r.setAttribute("data-theme", look.theme);
+  r.setAttribute("data-size", look.size); look.motion ? r.setAttribute("data-motion", "reduced") : r.removeAttribute("data-motion");
+  $("theme").value = look.theme; $("size").value = look.size; $("motion").checked = look.motion;
+}
+function lookChanged() { look = C.sanitizeSettings({theme: $("theme").value, size: $("size").value, motion: $("motion").checked}); applyLook(); try { localStorage.setItem("typingclass-settings", JSON.stringify(look)); } catch (e) {} }
+["theme", "size", "motion"].forEach(function (id) { $(id).onchange = lookChanged; });
+applyLook();
 
 // ---- views ---------------------------------------------------------------------
 function show(id) { ["menu", "stats", "intro", "play"].forEach(function (v) { $(v).classList.toggle("hidden", v !== id); }); window.scrollTo(0, 0); }
@@ -50,7 +62,7 @@ function drawHands() { // 8 fingers on the home row, colored like the on-screen 
   var keys = "ASDFJKL;", len = [34, 44, 50, 46, 46, 50, 44, 34], h = "";
   keys.split("").forEach(function (k, i) {
     var x = 20 + i * 36 + (i > 3 ? 36 : 0), top = 20 + (50 - len[i]);
-    h += '<rect x="' + x + '" y="' + top + '" width="28" height="' + (80 - top) + '" rx="13" fill="' + COLORS[i] + '"/><text x="' + (x + 14) + '" y="72" text-anchor="middle" style="font:700 15px ui-monospace,monospace;fill:#000">' + k + "</text>";
+    h += '<rect x="' + x + '" y="' + top + '" width="28" height="' + (80 - top) + '" rx="13" style="fill:' + COLORS[i] + '"/><text x="' + (x + 14) + '" y="72" text-anchor="middle" style="font:700 15px ui-monospace,monospace;fill:var(--onkey)">' + k + "</text>";
   });
   $("hands").innerHTML = h + '<text x="90" y="102" text-anchor="middle" class="hl">left hand</text><text x="250" y="102" text-anchor="middle" class="hl">right hand</text>';
 }
@@ -59,12 +71,12 @@ function graduationHtml() {
     NEXT_SITES.map(function (s) { return '<a href="' + s[1] + '" target="_blank" rel="noopener">' + s[0] + "</a> <span class='dim'>" + s[2] + "</span><br>"; }).join("") + "</div>";
 }
 function drawCity() {
-  var svg = $("city"), h = '<rect x="0" y="92" width="656" height="4" fill="#3a4152"/>', n = 0;
+  var svg = $("city"), h = '<rect x="0" y="92" width="656" height="4" style="fill:var(--line)"/>', n = 0;
   C.LESSONS.forEach(function (L) {
     var f = prog.city[L.idx]; if (!f) return; n++;
     var ht = 8 + f * 3, x = 6 + L.idx * 15.8, hue = (L.idx * 47) % 360;
     h += '<rect x="' + x + '" y="' + (92 - ht) + '" width="12" height="' + ht + '" fill="hsl(' + hue + ',40%,42%)"/>';
-    for (var y = 92 - ht + 4; y < 88; y += 7) h += '<rect x="' + (x + 2) + '" y="' + y + '" width="3" height="3" fill="#ffd86b" opacity=".8"/><rect x="' + (x + 7) + '" y="' + y + '" width="3" height="3" fill="#9fc3ff" opacity=".7"/>';
+    for (var y = 92 - ht + 4; y < 88; y += 7) h += '<rect x="' + (x + 2) + '" y="' + y + '" width="3" height="3" style="fill:var(--window)" opacity=".8"/><rect x="' + (x + 7) + '" y="' + y + '" width="3" height="3" style="fill:var(--window2)" opacity=".7"/>';
   });
   svg.innerHTML = h;
   $("citycap").textContent = n ? "Your city: every lesson you finish adds a building, as tall as you built it." : "Your city is empty. Finish a lesson to build your first building.";
@@ -122,12 +134,12 @@ function startPlay(L, weak) {
 function coach(msg) { $("coach").textContent = msg; }
 function keyName(c) { return c === " " ? "the space bar" : c === c.toUpperCase() && c !== c.toLowerCase() ? "capital " + c : c; }
 function fingerCue(c) { var f = C.fingerFor(c), n = C.fingerName(c); return "use your " + n + (f.shift ? " and hold the " + (f.shift === "L" ? "left" : "right") + " Shift with your " + (f.shift === "L" ? "left" : "right") + " pinky" : ""); }
-function drawScene() { $("scene").innerHTML = '<rect x="0" y="240" width="240" height="20" fill="#3d4a33"/><g id="floors"></g><g id="roof"></g>'; }
+function drawScene() { $("scene").innerHTML = '<rect x="0" y="240" width="240" height="20" style="fill:var(--ground)"/><g id="floors"></g><g id="roof"></g>'; }
 function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function pieceHtml(i, idx) {
   var r = rng(idx * 131 + i), W = 100 + (idx * 37) % 40, x = (240 - W) / 2, y = 240 - (i + 1) * 9, hue = (idx * 47) % 360;
   var h = '<rect x="' + x + '" y="' + y + '" width="' + W + '" height="8.5" fill="hsl(' + hue + ",40%," + (38 + (i % 2) * 5) + '%)"/>';
-  for (var j = 0; j < Math.floor((W - 14) / 18); j++) h += '<rect x="' + (x + 9 + j * 18) + '" y="' + (y + 2) + '" width="9" height="4.5" fill="' + (r() < .5 ? "#ffd86b" : "#9fc3ff") + '" opacity=".9"/>';
+  for (var j = 0; j < Math.floor((W - 14) / 18); j++) h += '<rect x="' + (x + 9 + j * 18) + '" y="' + (y + 2) + '" width="9" height="4.5" style="fill:var(' + (r() < .5 ? "--window" : "--window2") + ')" opacity=".9"/>';
   return h;
 }
 function addPiece() {
@@ -191,7 +203,7 @@ function finish() {
   save();
   if (ok) { // roof on a finished building
     var W = 100 + ((L.idx >= 0 ? L.idx : 7) * 37) % 40, x0 = (240 - W) / 2, y0 = 240 - cur.model.floors * 9;
-    $("roof").innerHTML = '<polygon points="' + x0 + "," + y0 + " 120," + (y0 - 22) + " " + (x0 + W) + "," + y0 + '" fill="#8a3b3b"/>';
+    $("roof").innerHTML = '<polygon points="' + x0 + "," + y0 + " 120," + (y0 - 22) + " " + (x0 + W) + "," + y0 + '" style="fill:var(--roof)"/>';
   }
   var missed = Object.keys(cur.miss).sort(function (a, b) { return cur.miss[b] - cur.miss[a]; }).slice(0, 5);
   var next = !cur.weak && ok && L.idx + 1 < C.LESSONS.length, st = ok ? sc.stars : 0, h = "";
@@ -219,24 +231,24 @@ $("units").onclick = function (e) { var b = e.target.closest(".lesson"); if (b &
 $("back").onclick = renderMenu;
 $("statsbtn").onclick = renderStats; $("sback").onclick = renderMenu;
 function lineChart(svg, vals, lo, hi, color) {
-  var W = 600, H = 130, p = 28, n = vals.length, h = '<line x1="' + p + '" y1="' + (H - 20) + '" x2="' + W + '" y2="' + (H - 20) + '" stroke="#3a4152"/><text x="2" y="14">' + hi + '</text><text x="2" y="' + (H - 22) + '">' + lo + "</text>";
+  var W = 600, H = 130, p = 28, n = vals.length, h = '<line x1="' + p + '" y1="' + (H - 20) + '" x2="' + W + '" y2="' + (H - 20) + '" /><text x="2" y="14">' + hi + '</text><text x="2" y="' + (H - 22) + '">' + lo + "</text>";
   if (n < 2) { svg.innerHTML = h + '<text x="' + p + '" y="60">Finish a couple of lessons to see your progress here.</text>'; return; }
   var pts = vals.map(function (v, i) { return [p + i * (W - p - 8) / (n - 1), 10 + (H - 30) * (1 - (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo))]; });
-  h += '<polyline fill="none" stroke="' + color + '" stroke-width="2.5" points="' + pts.map(function (q) { return q.join(","); }).join(" ") + '"/>';
-  pts.forEach(function (q) { h += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="2.5" fill="' + color + '"/>'; });
+  h += '<polyline fill="none" style="stroke:' + color + '" stroke-width="2.5" points="' + pts.map(function (q) { return q.join(","); }).join(" ") + '"/>';
+  pts.forEach(function (q) { h += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="2.5" style="fill:' + color + '"/>'; });
   svg.innerHTML = h + '<text x="' + (W - 60) + '" y="' + (H - 6) + '">last ' + n + " tries</text>";
 }
 function heatKb(el) {
   var rate = {}; Object.keys(prog.keys).forEach(function (c) { var b = C.baseOf(c).base, s = prog.keys[c], r = rate[b] = rate[b] || [0, 0]; r[0] += s[0]; r[1] += s[1]; });
   var h = '<div class="kb">';
   ROWS.forEach(function (r, ri) {
-    h += '<div class="row" style="margin-left:' + (ri === 3 ? 0 : OFFS[ri] * 3.25) + 'em">' + (ri === 3 ? '<div class="key wide dim" style="--f:#8b919c">shift</div>' : "");
+    h += '<div class="row" style="margin-left:' + (ri === 3 ? 0 : OFFS[ri] * 3.25) + 'em">' + (ri === 3 ? '<div class="key wide dim" style="--f:var(--f8)">shift</div>' : "");
     r.split("").forEach(function (c) {
       var s = rate[c], n = s ? s[0] + s[1] : 0, bg = "", tip = "no data yet";
       if (n >= 3) { var miss = s[1] / n, t = Math.min(1, miss / .2); bg = "background:hsl(" + Math.round(130 - 130 * t) + ",60%,55%);"; tip = Math.round(100 - miss * 100) + "% right (" + n + " presses)"; }
-      h += '<div class="key heat' + (bg ? "" : " dim") + '" style="--f:#8b919c;' + bg + '" title="' + tip + '">' + c.toUpperCase() + "</div>";
+      h += '<div class="key heat' + (bg ? "" : " dim") + '" style="--f:var(--f8);' + bg + '" title="' + tip + '">' + c.toUpperCase() + "</div>";
     });
-    h += (ri === 3 ? '<div class="key wide dim" style="--f:#8b919c">shift</div>' : "") + "</div>";
+    h += (ri === 3 ? '<div class="key wide dim" style="--f:var(--f8)">shift</div>' : "") + "</div>";
   });
   el.innerHTML = h + "</div>";
 }
@@ -247,8 +259,8 @@ function renderStats() {
     [mins + " min", "time practiced"], [s.keys, "keys typed"], [s.streak + " day" + (s.streak === 1 ? "" : "s"), "practice streak"], [Object.keys(prog.city).length, "buildings in your city"]];
   $("tiles").innerHTML = tiles.map(function (t) { return '<div class="tile"><b>' + t[0] + "</b><span>" + t[1] + "</span></div>"; }).join("");
   var last = prog.hist.slice(-40), mx = Math.max(20, Math.ceil(Math.max.apply(null, last.map(function (h) { return h.w; }).concat([0])) / 10) * 10);
-  lineChart($("chartW"), last.map(function (h) { return h.w; }), 0, mx, "#6aa9ff");
-  lineChart($("chartA"), last.map(function (h) { return h.a; }), 70, 100, "#4cc38a");
+  lineChart($("chartW"), last.map(function (h) { return h.w; }), 0, mx, "var(--accent)");
+  lineChart($("chartA"), last.map(function (h) { return h.a; }), 70, 100, "var(--ok)");
   heatKb($("heat"));
   ["chartW", "chartA"].forEach(function (id) { $(id).parentNode.classList.toggle("hidden", prog.hist.length < 2); });
   $("sempty").classList.toggle("hidden", prog.hist.length >= 2);

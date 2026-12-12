@@ -204,6 +204,14 @@ function nextLesson(prog, lessons) {
 function shortfall(sc, lesson, correct, errors) {
   return {keys: Math.max(0, Math.ceil(errors * 92 / 8) - correct), wpm: Math.max(0, lesson.minWpm - sc.wpm)}; // c/(c+e) >= .92
 }
-var api = {fingerName: fingerName, nextLesson: nextLesson, shortfall: shortfall, summary: summary, WORDS: WORDS, UNITS: UNITS, LESSONS: LESSONS, genText: genText, fingerFor: fingerFor, baseOf: baseOf, score: score, passed: passed, Model: Model, MAXFLOORS: MAXFLOORS, within: within, SENT: SENT};
+// saved look-and-feel settings: keep only known keys with known values, anything else falls back to the default
+var SETTINGS = {theme: ["auto", "light", "dark", "contrast", "comfort"], size: ["m", "s", "l"]};
+function sanitizeSettings(o) {
+  o = o && typeof o === "object" ? o : {};
+  var out = {motion: o.motion === true};
+  Object.keys(SETTINGS).forEach(function (k) { out[k] = SETTINGS[k].indexOf(o[k]) >= 0 ? o[k] : SETTINGS[k][0]; });
+  return out;
+}
+var api = {sanitizeSettings: sanitizeSettings, SETTINGS: SETTINGS, fingerName: fingerName, nextLesson: nextLesson, shortfall: shortfall, summary: summary, WORDS: WORDS, UNITS: UNITS, LESSONS: LESSONS, genText: genText, fingerFor: fingerFor, baseOf: baseOf, score: score, passed: passed, Model: Model, MAXFLOORS: MAXFLOORS, within: within, SENT: SENT};
 if (typeof module !== "undefined") module.exports = api; else root.Core = api;
 })(this);

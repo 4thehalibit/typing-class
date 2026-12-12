@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Typing Class</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <main>
@@ -24,6 +24,10 @@
       <p>Sit up straight with your feet flat on the floor. Keep your wrists relaxed and floating, not resting on the desk. Put your fingers on the home row: left hand on A S D F, right hand on J K L ; and your thumbs on the space bar. Feel the little bumps on F and J. After every key, return to home. Look at the screen, never at your hands. Go slowly. Accuracy first, speed comes by itself.</p></details></div>
     <div id="grad" class="card grad hidden"></div>
     <div id="units"></div>
+    <div class="card"><details id="look"><summary>Look and feel</summary>
+      <p><label>Theme <select id="theme"><option value="auto">Auto (match my computer)</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option><option value="comfort">Comfort (easy reading)</option></select></label>
+      <label>Text size <select id="size"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></label>
+      <label><input type="checkbox" id="motion"> Reduce motion</label></p></details></div>
     <div class="card"><button class="btn sm" id="weak">Practice my weak keys</button>
       <span class="dim" id="weaknote"></span>
       <details id="settings" style="margin-top:12px"><summary>Settings</summary>
@@ -65,7 +69,7 @@
     <div class="card hidden res" id="result" role="status" tabindex="-1"></div>
   </section>
 </main>
-<script src="core.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="core.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

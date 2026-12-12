@@ -50,4 +50,20 @@ assert.strictEqual(C.shortfall({wpm: 10}, {minWpm: 12}, 90, 10).keys, 25);
 assert.strictEqual(C.shortfall({wpm: 10}, {minWpm: 12}, 90, 10).wpm, 2);
 assert.strictEqual(C.shortfall({wpm: 10}, {minWpm: 5}, 99, 1).keys, 0);
 assert.strictEqual(C.fingerName("s"), "left ring finger"); assert.strictEqual(C.fingerName("?"), "right pinky"); assert.strictEqual(C.fingerName(" "), "thumb");
+// look and feel: saved settings are sanitized, and every theme in style.css meets WCAG contrast
+assert.deepStrictEqual(C.sanitizeSettings(null), {motion: false, theme: "auto", size: "m"});
+assert.deepStrictEqual(C.sanitizeSettings({theme: "dark", size: "x", motion: "yes", evil: 1}), {motion: false, theme: "dark", size: "m"});
+assert.deepStrictEqual(C.sanitizeSettings({theme: "contrast", size: "l", motion: true}), {motion: true, theme: "contrast", size: "l"});
+var css = require("fs").readFileSync(__dirname + "/style.css", "utf8");
+function block(sel) { var i = css.indexOf(sel + "{"); assert(i >= 0, "no css block " + sel); var o = {}; css.slice(i + sel.length + 1, css.indexOf("}", i)).replace(/--([\w]+):\s*([^;]+)/g, function (_, k, v) { o[k] = v.trim(); }); return o; }
+function lum(h) { if (h.length === 4) h = h.replace(/\w/g, "$&$&").replace("##", "#"); var n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }).reduce(function (a, v, i) { return a + v * [.2126, .7152, .0722][i]; }, 0); }
+function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+var base = block(":root"), themes = {dark: block("[data-theme=dark]"), light: block("[data-theme=light]"), contrast: block("[data-theme=contrast]"), comfort: block("[data-theme=comfort]"), autolight: block(":root:not([data-theme])")};
+Object.keys(themes).concat("autodark").forEach(function (name) {
+  var T = Object.assign({}, base, themes[name] || {}), min = name === "contrast" ? 7 : 4.5;
+  function chk(a, b, need, what) { var r = ratio(T[a], T[b]); assert(r >= need, name + ": " + what + " " + T[a] + " on " + T[b] + " is " + r.toFixed(2) + ", needs " + need); }
+  ["bg", "panel", "panel2"].forEach(function (bg) { chk("text", bg, min, "text"); chk("dim", bg, min === 7 ? 7 : 4.5, "dim text"); });
+  chk("onaccent", "accent", min, "button"); chk("onbad", "bad", 4.5, "error cell"); chk("bad", "panel", 3, "error"); chk("ok", "panel", 3, "ok"); chk("gold", "panel", 3, "star"); chk("accent", "panel", 3, "focus");
+  for (var f = 0; f < 9; f++) { chk("f" + f, "panel", 3, "finger " + f + " vs key"); chk("onkey", "f" + f, 4.5, "next-key label on finger " + f); }
+});
 console.log("ok: " + C.LESSONS.length + " lessons");

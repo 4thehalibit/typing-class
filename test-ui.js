@@ -41,6 +41,15 @@ JSDOM.fromFile(path,{runScripts:"dangerously",resources:"usable",pretendToBeVisu
   assert(d.querySelectorAll("#heat .key.heat:not(.dim)").length>10,"heat map has data"); assert($("chartW").innerHTML.includes("polyline"),"wpm chart");
   assert(/lessons complete/.test($("tiles").textContent)); $("sback").click(); assert(!$("menu").classList.contains("hidden"));
   assert.deepStrictEqual(errs,[],errs.join("|"));
+  // look and feel: theme, size, reduce motion apply to <html>, persist under their own key, and survive Reset
+  const root=d.documentElement,set=(id,v)=>{const e=$(id);if(e.type==="checkbox")e.checked=v;else e.value=v;e.dispatchEvent(new w.Event("change"))};
+  set("theme","contrast");set("size","l");set("motion",true);
+  assert.strictEqual(root.getAttribute("data-theme"),"contrast");assert.strictEqual(root.getAttribute("data-size"),"l");assert.strictEqual(root.getAttribute("data-motion"),"reduced");
+  set("theme","auto");assert(!root.hasAttribute("data-theme"),"auto removes data-theme");
+  const css=require("fs").readFileSync(path.replace("index.html","style.css"),"utf8");
+  assert(!/hsl\(|#[0-9a-f]{3,6}/i.test(require("fs").readFileSync(path.replace("index.html","app.js"),"utf8").replace(/hsl\([^)]*\)/g,"")),"app.js has no hard-coded hex colors");
+  const mi=css.indexOf("@media (prefers-reduced-motion:no-preference)"),blk=css.slice(mi);assert(mi>0&&!/@keyframes/.test(css.slice(0,mi)),"keyframes only inside motion media");
+  assert(blk.split(String.fromCharCode(10)).filter(l=>/animation:/.test(l)).every(l=>l.includes("data-motion=reduced")),"every animation gated by data-motion");
   console.log("e2e ok: 41 lessons typed through, unlocks, falling pieces, graduation links");
   w.close();
  },300));
