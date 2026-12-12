@@ -4,24 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Typing Class</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <main>
-  <div class="top"><h1>Typing Class</h1><span><span class="dim" id="summary"></span> <button class="btn sm" id="statsbtn">Stats</button></span></div>
+  <div class="top"><h1 tabindex="-1">Typing Class</h1><span><span class="dim" id="summary"></span> <button class="btn sm" id="statsbtn">Stats</button></span></div>
 
+  <p id="storenote" class="notice hidden" role="status"></p>
   <p id="nokb" class="notice hidden" role="status">Typing Class needs a physical keyboard. You can look around here, but to practice please open it on a laptop or desktop, or attach a keyboard.</p>
 
   <section id="menu">
     <div id="welcome" class="card welcome hidden"><h2>Welcome! Learn to type, one small step at a time.</h2>
       <p>No rush. Accuracy first. You will not be graded.</p>
+      <p class="dim">Designed for the standard US QWERTY keyboard.</p>
       <svg id="hands" viewBox="0 0 320 110" role="img" aria-label="Both hands resting on the home row: left hand on A S D F, right hand on J K L semicolon. Each finger has its own color."></svg>
       <p><button class="btn big" id="wstart">Start lesson 1.1</button></p></div>
     <div id="nexthero" class="card hero hidden"></div>
-    <div class="card"><svg id="city" viewBox="0 0 656 96" preserveAspectRatio="xMinYMax meet"></svg>
+    <div class="card"><svg id="city" aria-hidden="true" viewBox="0 0 656 96" preserveAspectRatio="xMinYMax meet"></svg>
       <p class="cap" id="citycap"></p></div>
     <div class="card"><details><summary>Posture and hand position (a quick reminder)</summary>
-      <p>Sit up straight with your feet flat on the floor. Keep your wrists relaxed and floating, not resting on the desk. Put your fingers on the home row: left hand on A S D F, right hand on J K L ; and your thumbs on the space bar. Feel the little bumps on F and J. After every key, return to home. Look at the screen, never at your hands. Go slowly. Accuracy first, speed comes by itself.</p></details></div>
+      <p>Sit up straight with your feet flat on the floor. Keep your wrists relaxed and floating, not resting on the desk. Put your fingers on the home row: left hand on A S D F, right hand on J K L ; and your thumbs on the space bar. Feel the little bumps on F and J. After every key, return to home. Look at the screen, never at your hands. Go slowly. Accuracy first, speed comes by itself. This course is designed for the standard US QWERTY keyboard.</p></details></div>
     <div id="grad" class="card grad hidden"></div>
     <div id="units"></div>
     <div class="card"><details id="look"><summary>Look and feel</summary>
@@ -35,7 +37,7 @@
   </section>
 
   <section id="stats" class="hidden">
-    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Your stats</h2><button class="btn ghost sm" id="sback">Lessons</button></div>
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="stl" tabindex="-1">Your stats</h2><button class="btn ghost sm" id="sback">Lessons</button></div>
       <div class="tiles" id="tiles"></div></div>
     <div class="card" id="sempty"><h2>Your charts will grow here</h2><p class="dim" style="margin:0">Finish two or more lessons and your speed and accuracy charts appear. Every try counts, even the messy ones.</p></div>
     <div class="card"><h2>Speed (<abbr title="words per minute">WPM</abbr>)</h2><svg id="chartW" class="chart" viewBox="0 0 600 130"></svg></div>
@@ -45,7 +47,7 @@
   </section>
 
   <section id="intro" class="hidden">
-    <div class="card"><h2 id="itl"></h2><p class="dim" id="iunit"></p>
+    <div class="card"><h2 id="itl" tabindex="-1"></h2><p class="dim" id="iunit"></p>
       <p id="itip"></p><div class="chips" id="ichips"></div>
       <div class="kbwrap" id="ikb"></div><div class="legend" id="ilegend"></div>
       <p style="margin-top:16px"><button class="btn" id="istart">Start (Enter)</button><button class="btn ghost" id="iback">Back</button></p></div>
@@ -57,19 +59,21 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center"><b id="title"></b><button class="btn ghost sm" id="back">Lessons</button></div>
           <p class="tip" id="tip"></p>
-          <div id="text"></div>
-          <p id="coach" class="coach" role="status" aria-live="polite">Press any key to begin. Your timer starts with the first key.</p>
+          <p id="notice" class="notice" role="alert"></p>
+          <div id="text" role="group" tabindex="-1"></div>
+          <span id="sr" class="sr" role="status"></span>
+          <p id="coach" class="coach">Press any key to begin. Your timer starts with the first key.</p>
           <div class="stats"><span>Speed <b id="wpm">0</b> <abbr title="words per minute">WPM</abbr></span><span>Accuracy <b id="acc">100</b>%</span><span id="pl">Progress <b id="prog">0</b>%</span></div>
         </div>
         <div class="kbwrap" id="kb"></div>
       </div>
-      <div class="card"><svg id="scene" viewBox="0 0 240 260"></svg>
+      <div class="card"><svg id="scene" aria-hidden="true" viewBox="0 0 240 260"></svg>
         <p class="cap" id="scap"></p></div>
     </div>
     <div class="card hidden res" id="result" role="status" tabindex="-1"></div>
   </section>
 </main>
-<script src="core.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="core.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

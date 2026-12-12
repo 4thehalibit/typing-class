@@ -28,7 +28,7 @@ var PARA = [
 "A good habit is built one small step at a time. Don't try to be perfect on the first day. Focus on accuracy, keep your wrists relaxed, and trust the process. Speed will arrive naturally if you are patient.",
 "The farmers' market opens at 8 a.m. on Saturdays. You can buy fresh bread, ripe tomatoes, honey, and flowers there. Bring a bag, arrive early, and say hello to the neighbors; everyone is friendly.",
 "When you type, sit up straight and keep your feet flat on the floor. Let your wrists float above the keyboard, and let each finger return home after every key. Relaxed hands are fast hands, and fast hands make fewer mistakes."];
-var SYMT = ["hello!","wow!","Stop!","Yes!","me@home.com","ann@mail.com","50% off","#1 fan","$5.99","$12.50","20% sale","a&b","R&D","5*6","(see note)","(a+b)","x=y+2","well-known","e-mail","one-way","top_score","my_file_1","3+4=7","10-4","(10*3)","2+2=4","bob@site.org","#win","$100","15% tip","Tom&Jerry","Go!","@home","#fun","$9","7*8=56","(yes)","(no)","safe-mode","a=b","1+1=2","100%","5%","me&you","sale!","now!"];
+var SYMT = ["hello!","wow!","Stop!","Yes!","me@home.com","ann@mail.com","50% off","#1 fan","$5.99","$12.50","20% sale","a&b","R&D","5*6","(see note)","(a+b)","x=y+2","well-known","e-mail","one-way","top_score","my_file_1","3+4=7","10-4","(10*3)","2+2=4","bob@site.org","#win","$100","15% tip","Tom&Jerry","Go!","@home","#fun","$9","7*8=56","(yes)","(no)","safe-mode","a=b","1+1=2","100%","5%","me&you","sale!","now!","hi!","ok!","yes!","hey!","a@b","me@us.com","joe@fun.com","@you","#1","#2 go","$3","$45","$6.50","40%","3%","$8!","go @me","30% off"];
 
 // ---- keyboard / fingers ---------------------------------------------------
 var FING = {};
@@ -97,7 +97,7 @@ var UNITS = [
   ["Mixed practice", "", "Letters, numbers and symbols together. Aim for 22 WPM.", "sym", 22],
   ["Paragraph practice", "", "Two paragraphs. Aim for 25 WPM.", "para", 25],
   ["One-minute test", "", "Type as much as you can in 60 seconds. Aim for 30 WPM.", "timed", 30],
-  ["Graduation test", "", "One minute. Show what you have learned: 40 WPM with 95% accuracy.", "timed", 40]]}];
+  ["Graduation test", "", "One minute. Show what you have learned: 40 WPM with 95% accuracy.", "timed", 40, 95]]}];
 
 var LESSONS = [];
 (function () {
@@ -105,54 +105,60 @@ var LESSONS = [];
   UNITS.forEach(function (u, ui) {
     u.L.forEach(function (d, li) {
       allowed += d[1];
-      LESSONS.push({idx: idx++, unit: ui, id: (ui + 1) + "." + (li + 1), title: d[0], nw: d[1], tip: d[2], mode: d[3], minWpm: d[4] || 0, allowed: allowed});
+      LESSONS.push({idx: idx++, unit: ui, id: (ui + 1) + "." + (li + 1), title: d[0], nw: d[1], tip: d[2], mode: d[3], minWpm: d[4] || 0, minAcc: d[5] || 92, allowed: allowed});
     });
   });
 })();
 var LEN = {drill: 100, words: 110, caps: 100, sent: 170, num: 90, sym: 110, para: 300, timed: 560, weak: 110};
 
 // ---- text generation --------------------------------------------------------
-function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
-function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+var R = Math.random; // genText swaps in a seeded generator when tests pass one
+function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function rnd(a) { return a[Math.floor(R() * a.length)]; }
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function within(s, allowed) { for (var i = 0; i < s.length; i++) if (allowed.indexOf(s[i]) < 0) return false; return true; }
 function hasAny(s, chars) { for (var i = 0; i < chars.length; i++) if (s.indexOf(chars[i]) >= 0) return true; return false; }
+// Practice "word": letters only (never the same letter 3 times), punctuation only at the end like real text.
 function pseudo(allowed, focus) {
-  var pool = allowed.replace(/ /g, "").split(""), n = 3 + Math.floor(Math.random() * 3), w = "";
-  for (var i = 0; i < n; i++) w += rnd(pool);
-  if (focus.length && !hasAny(w, focus)) w = w.slice(0, -1) + rnd(focus.split(""));
-  return w;
+  var pool = allowed.replace(/[^a-z]/g, "").split(""), punct = allowed.replace(/[^;,./'-]/g, ""), n = 3 + Math.floor(R() * 3), w = "", fl = focus.replace(/[^a-z]/g, ""), fp = focus.replace(/[^;,./'-]/g, "");
+  var endP = fp && R() < .5; if (endP) n--;
+  for (var i = 0; i < n; i++) { var c = rnd(pool); while (pool.length > 1 && w.length > 1 && w[w.length - 1] === c && w[w.length - 2] === c) c = rnd(pool); w += c; }
+  if (fl && !endP && !hasAny(w, fl)) w = w.slice(0, -1) + rnd(fl.split(""));
+  return endP ? w + rnd(fp.split("")) : w;
 }
+function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
 function fill(tokens, target) { var out = "", i = 0; while (out.length < target) { out += (out ? " " : "") + tokens[i++ % tokens.length]; } return out; }
 
-function genText(lesson, weak) {
+function genText(lesson, weak, rand) {
+  R = rand || Math.random;
   var al = lesson.allowed, fc = weak || lesson.nw, mode = weak ? "weak" : lesson.mode, target = LEN[mode], t = [], pool;
   var lowerOnly = al.replace(/[^a-z ;,./'-]/g, "");
   if (mode === "drill" || mode === "weak" || mode === "words") {
     var real = WORDS.filter(function (w) { return within(w, weak ? al.toLowerCase() : al); });
     var focusReal = fc ? real.filter(function (w) { return hasAny(w, fc.toLowerCase()); }) : real;
     for (var i = 0; i < 60; i++) {
-      var r = Math.random();
+      var r = R();
       if (focusReal.length >= 3 && r < .55) t.push(rnd(focusReal));
       else if (mode === "words" && real.length > 8) t.push(rnd(real));
       else t.push(weak && !hasAny(weak, lowerOnly) ? weak.split("").map(function (c) { return c + rnd("asdfjkl".split("")); }).join("") : pseudo(weak ? (lowerOnly + fc.toLowerCase()) : lowerOnly, mode === "words" ? "" : fc.toLowerCase().replace(/[^a-z;,./']/g, "")));
     }
-    return fill(t, target);
+    return fill(uniq(t), target);
   }
   if (mode === "caps") {
     var names = (fc.indexOf("Y") >= 0 ? NAMES_R : NAMES_L).filter(function (n) { return within(n, al); });
     var lw = WORDS.filter(function (w) { return w.length > 2 && within(w, al); });
-    for (var k = 0; k < 40; k++) t.push(Math.random() < .6 ? rnd(names) : rnd(lw));
-    return fill(t, target);
+    for (var k = 0; k < 40; k++) t.push(R() < .6 ? rnd(names) : rnd(lw));
+    return fill(uniq(t), target);
   }
   if (mode === "num") {
     var D = al.replace(/[^0-9]/g, ""), F = fc.replace(/[^0-9]/g, "");
     for (var q = 0; q < 40; q++) {
-      var len = 2 + Math.floor(Math.random() * 3), s = "";
-      for (var z = 0; z < len; z++) s += rnd((F && Math.random() < .6 ? F : D).split(""));
-      if (Math.random() < .25 && len > 2) s = s.slice(0, 1) + "." + s.slice(1);
+      var len = 2 + Math.floor(R() * 3), s = "";
+      for (var z = 0; z < len; z++) s += rnd((F && R() < .6 ? F : D).split(""));
+      if (R() < .25 && len > 2) s = s.slice(0, 1) + "." + s.slice(1);
       t.push(s);
     }
-    return fill(t, target);
+    return fill(uniq(t), target);
   }
   var src = mode === "sym" ? SYMT : mode === "para" ? PARA : SENT;
   pool = src.filter(function (s) { return within(s, al); });
@@ -176,7 +182,7 @@ function score(correct, errors, ms) {
   var tot = correct + errors, acc = tot ? Math.round(100 * correct / tot) : 100, wpm = ms > 0 ? Math.round(correct / 5 / (ms / 60000)) : 0;
   return {acc: acc, wpm: wpm, stars: acc >= 98 ? 3 : acc >= 95 ? 2 : acc >= 92 ? 1 : 0};
 }
-function passed(lesson, sc) { return sc.acc >= 92 && sc.wpm >= lesson.minWpm; }
+function passed(lesson, sc) { return sc.acc >= (lesson.minAcc || 92) && sc.wpm >= lesson.minWpm; }
 // A floor is earned after STREAK correct keys in a row; any mistake knocks the top floor off.
 var STREAK = 4, MAXFLOORS = 25;
 function Model() { this.floors = 0; this.streak = 0; }
@@ -202,7 +208,8 @@ function nextLesson(prog, lessons) {
 }
 // How far a failed try was from passing: extra correct keys needed for 92% accuracy, and the WPM gap.
 function shortfall(sc, lesson, correct, errors) {
-  return {keys: Math.max(0, Math.ceil(errors * 92 / 8) - correct), wpm: Math.max(0, lesson.minWpm - sc.wpm)}; // c/(c+e) >= .92
+  var a = lesson.minAcc || 92;
+  return {keys: Math.max(0, Math.ceil(errors * a / (100 - a)) - correct), wpm: Math.max(0, lesson.minWpm - sc.wpm)}; // c/(c+e) >= .92
 }
 // saved look-and-feel settings: keep only known keys with known values, anything else falls back to the default
 var SETTINGS = {theme: ["auto", "light", "dark", "contrast", "comfort"], size: ["m", "s", "l"]};
@@ -212,6 +219,49 @@ function sanitizeSettings(o) {
   Object.keys(SETTINGS).forEach(function (k) { out[k] = SETTINGS[k].indexOf(o[k]) >= 0 ? o[k] : SETTINGS[k][0]; });
   return out;
 }
-var api = {sanitizeSettings: sanitizeSettings, SETTINGS: SETTINGS, fingerName: fingerName, nextLesson: nextLesson, shortfall: shortfall, summary: summary, WORDS: WORDS, UNITS: UNITS, LESSONS: LESSONS, genText: genText, fingerFor: fingerFor, baseOf: baseOf, score: score, passed: passed, Model: Model, MAXFLOORS: MAXFLOORS, within: within, SENT: SENT};
+// ---- saved progress: never trust localStorage ------------------------------------------
+function isObj(o) { return !!o && typeof o === "object" && !Array.isArray(o); }
+function num(n) { return typeof n === "number" && isFinite(n) && n >= 0; }
+// Returns a well-formed progress object; info.dropped (optional) counts the pieces that had to be thrown away.
+function sanitize(raw, info) {
+  var o = {stars: {}, best: {}, keys: {}, city: {}, hist: [], all: false}, d = raw == null || isObj(raw) ? 0 : 1, r = isObj(raw) ? raw : {};
+  ["stars", "best", "city"].forEach(function (k) {
+    if (r[k] === undefined) return;
+    if (!isObj(r[k])) { d++; return; }
+    Object.keys(r[k]).forEach(function (i) {
+      var v = r[k][i], ok = /^[0-9]{1,3}$/.test(i) && (k === "stars" ? v === Math.floor(v) && v >= 0 && v <= 3 : num(v));
+      if (!ok) d++; else if (v || k !== "stars") o[k][i] = v;
+    });
+  });
+  if (r.keys !== undefined) { if (!isObj(r.keys)) d++; else Object.keys(r.keys).forEach(function (c) { var v = r.keys[c]; if (c.length === 1 && Array.isArray(v) && v.length === 2 && num(v[0]) && num(v[1])) o.keys[c] = [v[0], v[1]]; else d++; }); }
+  if (r.hist !== undefined) { if (!Array.isArray(r.hist)) d++; else r.hist.forEach(function (h) { if (isObj(h) && ["t", "i", "w", "a", "n", "ms"].every(function (f) { return num(h[f]) || (f === "i" && h[f] === -1); })) o.hist.push({t: h.t, i: h.i, w: h.w, a: h.a, n: h.n, ms: h.ms}); else d++; }); o.hist = o.hist.slice(-300); }
+  o.all = r.all === true;
+  if (info) info.dropped = d;
+  return o;
+}
+// the (up to 4) keys you mistype most: at least 3 misses and 8% of tries
+function weakKeys(keys) {
+  return Object.keys(keys).map(function (c) { var s = keys[c], n = s[0] + s[1]; return {c: c, r: s[1] / Math.max(n, 1), m: s[1]}; })
+    .filter(function (o) { return o.m >= 3 && o.r >= .08 && o.c !== " "; }).sort(function (a, b) { return b.r - a.r; })
+    .slice(0, 4).map(function (o) { return o.c; }).join("");
+}
+// Store one finished try. Stars, best speed and the building are kept only when the lesson was passed.
+// x = {weak: bool, hit: {key: n}, miss: {key: n}, ms, now}; returns {ok, prevBest}.
+function recordResult(prog, L, sc, floors, x) {
+  var ok = passed(L, sc), prevBest = prog.best[L.idx] || 0;
+  Object.keys(x.hit).forEach(function (c) { var s = prog.keys[c] = prog.keys[c] || [0, 0]; s[0] += x.hit[c]; });
+  Object.keys(x.miss).forEach(function (c) { var s = prog.keys[c] = prog.keys[c] || [0, 0]; s[1] += x.miss[c]; });
+  var tries = Object.keys(x.hit).reduce(function (a, c) { return a + x.hit[c]; }, 0) + Object.keys(x.miss).reduce(function (a, c) { return a + x.miss[c]; }, 0);
+  if (!x.weak && ok) {
+    prog.stars[L.idx] = Math.max(prog.stars[L.idx] || 0, sc.stars);
+    prog.city[L.idx] = Math.max(prog.city[L.idx] || 0, floors);
+    if (sc.wpm > prevBest) prog.best[L.idx] = sc.wpm;
+  }
+  if (!x.weak || tries > 0) { prog.hist.push({t: x.now, i: L.idx, w: sc.wpm, a: sc.acc, n: tries, ms: x.ms}); if (prog.hist.length > 300) prog.hist.splice(0, prog.hist.length - 300); }
+  return {ok: ok, prevBest: prevBest};
+}
+// after a pause, move the start time forward by the time spent paused so the clock never counted it
+function resumeT0(t0, pausedAt, now) { return t0 + (now - pausedAt); }
+var api = {sanitize: sanitize, weakKeys: weakKeys, recordResult: recordResult, resumeT0: resumeT0, rng: rng, PARA: PARA, SYMT: SYMT, NAMES: NAMES_R.concat(NAMES_L), sanitizeSettings: sanitizeSettings, SETTINGS: SETTINGS, fingerName: fingerName, nextLesson: nextLesson, shortfall: shortfall, summary: summary, WORDS: WORDS, UNITS: UNITS, LESSONS: LESSONS, genText: genText, fingerFor: fingerFor, baseOf: baseOf, score: score, passed: passed, Model: Model, MAXFLOORS: MAXFLOORS, within: within, SENT: SENT};
 if (typeof module !== "undefined") module.exports = api; else root.Core = api;
 })(this);

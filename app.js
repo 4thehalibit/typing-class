@@ -7,9 +7,10 @@ var NEXT_SITES = [["Monkeytype", "https://monkeytype.com", "clean, popular speed
 var ROWS = ["1234567890-=", "qwertyuiop", "asdfghjkl;'", "zxcvbnm,./"], OFFS = [0, 1.5, 1.9, 0];
 
 // ---- progress storage ---------------------------------------------------------
-var prog = (function () { try { return JSON.parse(localStorage.getItem("typingclass2")) || {}; } catch (e) { return {}; } })();
-["stars", "best", "keys", "city"].forEach(function (k) { prog[k] = prog[k] || {}; }); prog.hist = prog.hist || [];
-function save() { try { localStorage.setItem("typingclass2", JSON.stringify(prog)); } catch (e) {} }
+var loadInfo = {}, prog = (function () { var raw = null; try { raw = JSON.parse(localStorage.getItem("typingclass2")); } catch (e) { loadInfo.bad = true; } return C.sanitize(raw, loadInfo); })();
+var storeMsg = loadInfo.bad || loadInfo.dropped ? "Some of your saved progress could not be read, so that part was reset." : "";
+function save() { try { localStorage.setItem("typingclass2", JSON.stringify(prog)); } catch (e) { storeMsg = "Progress will not be saved in this browser (storage is blocked or full)."; showStoreMsg(); } }
+function showStoreMsg() { $("storenote").textContent = storeMsg; $("storenote").classList.toggle("hidden", !storeMsg); }
 function unlocked(i) { return prog.all || i === 0 || !!prog.stars[i - 1]; }
 
 // ---- look and feel (own storage key so Reset progress keeps accessibility choices) ----
@@ -25,11 +26,15 @@ function lookChanged() { look = C.sanitizeSettings({theme: $("theme").value, siz
 applyLook();
 
 // ---- views ---------------------------------------------------------------------
-function show(id) { ["menu", "stats", "intro", "play"].forEach(function (v) { $(v).classList.toggle("hidden", v !== id); }); window.scrollTo(0, 0); }
-var cur = null, timer = null, view = "menu", pending = null;
+var booted = false, HEAD = {menu: "h1", stats: "stl", intro: "itl", play: "text"};
+function show(id) {
+  ["menu", "stats", "intro", "play"].forEach(function (v) { $(v).classList.toggle("hidden", v !== id); }); window.scrollTo(0, 0);
+  var h = HEAD[id] === "h1" ? document.querySelector("h1") : $(HEAD[id]); if (booted && h) h.focus({preventScroll: true}); // keyboard and screen reader users land at the top of the new view
+}
+var cur = null, timer = null, idleTimer = null, view = "menu", pending = null, caps = false;
 
 function renderMenu() {
-  view = "menu"; cur = null; clearInterval(timer); show("menu");
+  view = "menu"; cur = null; clearInterval(timer); clearTimeout(idleTimer); show("menu"); showStoreMsg();
   var done = Object.keys(prog.stars).length, best = 0; for (var k in prog.best) best = Math.max(best, prog.best[k]);
   $("summary").textContent = done + " of " + C.LESSONS.length + " lessons complete" + (best ? " · best " + best + " WPM" : "");
   var h = "", firstRun = !done && !prog.all, nx = C.nextLesson(prog, C.LESSONS);
@@ -39,7 +44,7 @@ function renderMenu() {
       (open ? "<h2>Unit " + (ui + 1) + ": " + u.name + "<span>" + u.blurb + '</span></h2><p class="uprog"><span class="bar"><i style="width:' + Math.round(100 * n / ls.length) + '%"></i></span> ' + n + "/" + ls.length + " done</p>" : "") + '<div class="lessons">';
     ls.forEach(function (L) {
       var s = prog.stars[L.idx] || 0, ok = unlocked(L.idx), name = L.id + " " + L.title;
-      h += '<button class="lesson" data-i="' + L.idx + '"' + (ok ? "" : ' disabled aria-label="' + name + ', locked. Finish the lesson before it to open this one."') + "><b>" + (ok ? "" : "🔒 ") + name + '</b><span class="stars" aria-label="' + s + ' of 3 stars">' + "★".repeat(s) + "☆".repeat(3 - s) + "</span></button>";
+      h += '<button class="lesson" data-i="' + L.idx + '" aria-label="' + name + (ok ? ", " + s + " of 3 stars" : ', locked. Finish the lesson before it to open this one.') + '"' + (ok ? "" : " disabled") + "><b>" + (ok ? "" : "🔒 ") + name + '</b><span class="stars" aria-hidden="true">' + "★".repeat(s) + "☆".repeat(3 - s) + "</span></button>";
     });
     h += "</div>" + (open ? "</div>" : "</details>");
   });
@@ -55,7 +60,7 @@ function renderMenu() {
   var showGrad = prog.stars[gradIdx] || location.hash === "#graduation"; // the hash lets anyone preview it
   g.classList.toggle("hidden", !showGrad);
   if (showGrad) g.innerHTML = graduationHtml();
-  var w = weakKeys(); $("weaknote").textContent = w ? " Your trouble keys: " + w.split("").join(" ") + ". These are keys you often mistype. The button makes a short drill of just them." : " I keep track of keys you mistype. Finish a few lessons and they will show up here.";
+  var w = C.weakKeys(prog.keys); $("weaknote").textContent = w ? " Your trouble keys: " + w.split("").join(" ") + ". These are keys you often mistype. The button makes a short drill of just them." : " I keep track of keys you mistype. Finish a few lessons and they will show up here.";
 }
 function noKeyboard() { return !!(window.matchMedia && matchMedia("(pointer:coarse)").matches && !matchMedia("(any-pointer:fine)").matches); }
 function drawHands() { // 8 fingers on the home row, colored like the on-screen keyboard
@@ -99,7 +104,7 @@ function drawKb(el, lesson) {
 function hint(ch) {
   document.querySelectorAll("#kb .key.next").forEach(function (k) { k.classList.remove("next"); });
   var f = C.fingerFor(ch), ids = [f.base]; if (f.shift) ids.push("shift" + f.shift);
-  ids.forEach(function (id) { var k = document.querySelector('#kb .key[data-k="' + id + '"]'); if (k) k.classList.add("next"); });
+  document.querySelectorAll("#kb .key").forEach(function (k) { if (ids.indexOf(k.dataset.k) >= 0) k.classList.add("next"); }); // chars with no on-screen key are simply skipped
 }
 function legend() { return FNAMES.map(function (n, i) { return "<span><i style='background:" + COLORS[i] + "'></i>" + n + "</span>"; }).join(""); }
 
@@ -120,18 +125,26 @@ function esc(c) { return c === "<" ? "&lt;" : c === "&" ? "&amp;" : c; }
 function startPlay(L, weak) {
   var text = C.genText(L, weak || null);
   cur = {L: L, text: text, pos: 0, correct: 0, errors: 0, t0: 0, err: false, model: new C.Model(), pieces: [], miss: {}, hit: {}, weak: !!weak, limit: L.mode === "timed" ? 60000 : 0, over: false};
-  view = "play"; show("play"); clearInterval(timer);
+  view = "play"; show("play"); clearInterval(timer); clearTimeout(idleTimer);
   $("title").textContent = L.id + " " + L.title; $("tip").textContent = L.tip; $("result").classList.add("hidden");
   $("pl").innerHTML = cur.limit ? "Time left <b id='prog'>60</b>s" : "Progress <b id='prog'>0</b>%";
   $("text").innerHTML = (text.match(/\S+\s?/g) || []).map(function (w) { return '<span class="w">' + w.split("").map(function (c) { return '<span class="c">' + esc(c) + "</span>"; }).join("") + "</span>"; }).join("");
   cur.sp = $("text").querySelectorAll(".c");
   drawKb($("kb"), L);
-  cur.run = 0; cur.bad = 0; $("text").classList.add("idle");
-  coach("Press any key to begin. Your timer starts with your first key. First key: " + keyName(text[0]) + ", " + fingerCue(text[0]) + ".");
+  cur.run = 0; cur.bad = 0; cur.paused = 0; cur.idle = false; $("text").classList.add("idle");
+  $("text").setAttribute("aria-label", "Typing text, " + text.length + " characters. Type the highlighted letter."); $("sr").textContent = "";
+  coach("Press any key to begin. Your timer starts with your first key. First key: " + keyName(text[0]) + ", " + fingerCue(text[0]) + ".", true);
+  idleTimer = setTimeout(function () { if (cur && !cur.t0) { cur.idle = true; notice(); } }, 10000); notice();
   $("scap").textContent = "Type " + 4 + " keys in a row to add a floor. A mistake knocks the top floor off!";
   drawScene(); paint();
 }
-function coach(msg) { $("coach").textContent = msg; }
+function coach(msg, speak) { $("coach").textContent = msg; if (speak) $("sr").textContent = msg; } // only "speak" messages reach screen readers, so they are not spammed
+// one reserved line above the text: paused beats Caps Lock beats "click here"
+function notice() { $("notice").textContent = view !== "play" || !cur || cur.over ? "" : cur.paused ? "Paused. Click here or press any key to continue." : caps ? "Caps Lock is on - press it once to turn it off." : cur.idle ? "Click here, then start typing." : ""; }
+function pause() { if (view === "play" && cur && cur.t0 && !cur.over && !cur.paused) { cur.paused = Date.now(); notice(); } }
+function resume() { if (cur && cur.paused) { cur.t0 = C.resumeT0(cur.t0, cur.paused, Date.now()); cur.paused = 0; notice(); } }
+window.addEventListener("blur", pause); document.addEventListener("visibilitychange", function () { if (document.hidden) pause(); });
+$("play").addEventListener("click", function () { resume(); if (cur && cur.idle) { cur.idle = false; notice(); } });
 function keyName(c) { return c === " " ? "the space bar" : c === c.toUpperCase() && c !== c.toLowerCase() ? "capital " + c : c; }
 function fingerCue(c) { var f = C.fingerFor(c), n = C.fingerName(c); return "use your " + n + (f.shift ? " and hold the " + (f.shift === "L" ? "left" : "right") + " Shift with your " + (f.shift === "L" ? "left" : "right") + " pinky" : ""); }
 function drawScene() { $("scene").innerHTML = '<rect x="0" y="240" width="240" height="20" style="fill:var(--ground)"/><g id="floors"></g><g id="roof"></g>'; }
@@ -146,9 +159,11 @@ function addPiece() {
   var i = cur.model.floors - 1, g = document.createElementNS("http://www.w3.org/2000/svg", "g");
   g.setAttribute("class", "piece"); g.innerHTML = pieceHtml(i, cur.L.idx >= 0 ? cur.L.idx : 7); $("floors").appendChild(g); cur.pieces.push(g);
 }
+function reduceMotion() { return look.motion || !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
 function dropPiece() {
   var g = cur.pieces.pop(); if (!g) return;
   g.style.setProperty("--dx", (Math.random() * 80 - 40) + "px"); g.style.setProperty("--rot", (Math.random() * 60 - 30) + "deg");
+  if (reduceMotion()) { g.remove(); return; }
   g.setAttribute("class", "piece fall"); setTimeout(function () { g.remove(); }, 800);
 }
 function paint() {
@@ -160,11 +175,25 @@ function paint() {
   $("prog").textContent = cur.limit ? Math.max(0, Math.ceil((cur.limit - ms) / 1000)) : Math.round(100 * p / cur.text.length);
   $("scap").textContent = "Floors: " + cur.model.floors + " · 4 correct keys in a row adds one. A mistake knocks one off!";
 }
+function capsOf(e) { return !!(e.getModifierState && e.getModifierState("CapsLock")); }
+document.addEventListener("keyup", function (e) { caps = capsOf(e); notice(); });
 document.addEventListener("keydown", function (e) {
-  if (view === "intro" && e.key === "Enter") { e.preventDefault(); $("istart").click(); return; }
-  if (view !== "play" || !cur || cur.over || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+  var a = document.activeElement;
+  if (view === "intro" && e.key === "Enter") { // only hijack Enter when it would not activate something else
+    if (!a || a === document.body || a === $("istart") || !/^(BUTTON|A|INPUT|SELECT|SUMMARY|TEXTAREA)$/.test(a.tagName)) { e.preventDefault(); $("istart").click(); }
+    return;
+  }
+  if ((view === "play" || view === "intro") && e.key === "Escape" && !(cur && cur.over)) { renderMenu(); return; }
+  if (view !== "play" || !cur || cur.over) return;
+  caps = capsOf(e); notice();
+  var altGr = !!(e.getModifierState && e.getModifierState("AltGraph")); // Windows reports AltGr as Ctrl+Alt
+  if (e.key.length !== 1 || e.metaKey || ((e.ctrlKey || e.altKey) && !altGr)) return;
   e.preventDefault();
-  if (!cur.t0) { $("text").classList.remove("idle"); cur.t0 = Date.now(); if (cur.limit) timer = setInterval(function () { paint(); if (Date.now() - cur.t0 >= cur.limit) finish(); }, 250); }
+  if (cur.paused) { resume(); return; } // the key that wakes the lesson is not typed
+  if (e.repeat) return; // holding a key down must not count as many keystrokes
+  if (cur.t0 && cur.limit && Date.now() - cur.t0 >= cur.limit) { finish(); return; }
+  clearTimeout(idleTimer); cur.idle = false; notice();
+  if (!cur.t0) { $("text").classList.remove("idle"); cur.t0 = Date.now(); if (cur.limit) timer = setInterval(function () { if (cur.paused) return; paint(); if (Date.now() - cur.t0 >= cur.limit) finish(); }, 250); }
   var want = cur.text[cur.pos];
   if (e.key === want) {
     cur.pos++; cur.correct++; cur.err = false; cur.hit[want] = (cur.hit[want] || 0) + 1;
@@ -174,7 +203,7 @@ document.addEventListener("keydown", function (e) {
     else if (cur.errors && cur.run === 3) coach("Good, you are back on track.");
   } else {
     cur.errors++; cur.err = true; cur.run = 0; cur.bad++;
-    coach(cur.bad >= 3 ? "Take a breath and slow down. Accuracy first, speed comes later. Press " + keyName(want) + ": " + fingerCue(want) + "." : "Not quite. Press the highlighted key (" + keyName(want) + "): " + fingerCue(want) + "."); cur.miss[want] = (cur.miss[want] || 0) + 1;
+    coach(cur.bad >= 3 ? "Take a breath and slow down. Accuracy first, speed comes later. Press " + keyName(want) + ": " + fingerCue(want) + "." : "Not quite. Press the highlighted key (" + keyName(want) + "): " + fingerCue(want) + ".", cur.bad === 1 || cur.bad === 3); cur.miss[want] = (cur.miss[want] || 0) + 1;
     if (cur.model.error() === "fall") dropPiece();
     var t = $("text"); t.classList.remove("shake"); void t.offsetWidth; t.classList.add("shake");
   }
@@ -183,23 +212,10 @@ document.addEventListener("keydown", function (e) {
 });
 
 // ---- finish ----------------------------------------------------------------------
-function weakKeys() {
-  var arr = Object.keys(prog.keys).map(function (c) { var s = prog.keys[c], n = s[0] + s[1]; return {c: c, r: s[1] / Math.max(n, 1), m: s[1], n: n}; })
-    .filter(function (o) { return o.m >= 3 && o.r >= .08 && o.c !== " "; }).sort(function (a, b) { return b.r - a.r; });
-  return arr.slice(0, 4).map(function (o) { return o.c; }).join("");
-}
 function finish() {
-  if (cur.over) return; cur.over = true; clearInterval(timer);
+  if (cur.over) return; cur.over = true; clearInterval(timer); clearTimeout(idleTimer); notice();
   var L = cur.L, ms = cur.limit ? Math.min(cur.limit, Date.now() - cur.t0) : Date.now() - cur.t0, sc = C.score(cur.correct, cur.errors, ms), ok = C.passed(L, sc);
-  Object.keys(cur.hit).forEach(function (c) { var s = prog.keys[c] = prog.keys[c] || [0, 0]; s[0] += cur.hit[c]; });
-  Object.keys(cur.miss).forEach(function (c) { var s = prog.keys[c] = prog.keys[c] || [0, 0]; s[1] += cur.miss[c]; });
-  var prevBest = prog.best[L.idx] || 0;
-  if (!cur.weak) {
-    if (ok) { prog.stars[L.idx] = Math.max(prog.stars[L.idx] || 0, sc.stars); }
-    prog.city[L.idx] = Math.max(prog.city[L.idx] || 0, cur.model.floors);
-    if (ok && sc.wpm > (prog.best[L.idx] || 0)) { prog.best[L.idx] = sc.wpm; }
-  }
-  if (!cur.weak || cur.correct + cur.errors > 0) { prog.hist.push({t: Date.now(), i: L.idx, w: sc.wpm, a: sc.acc, n: cur.correct + cur.errors, ms: ms}); if (prog.hist.length > 300) prog.hist.shift(); }
+  var prevBest = C.recordResult(prog, L, sc, cur.model.floors, {weak: cur.weak, hit: cur.hit, miss: cur.miss, ms: ms, now: Date.now()}).prevBest;
   save();
   if (ok) { // roof on a finished building
     var W = 100 + ((L.idx >= 0 ? L.idx : 7) * 37) % 40, x0 = (240 - W) / 2, y0 = 240 - cur.model.floors * 9;
@@ -210,7 +226,7 @@ function finish() {
   h += "<h2>" + (ok ? "Lesson complete!" : "Almost there") + '</h2><div class="starrow" aria-label="' + st + ' of 3 stars">';
   for (var i = 0; i < 3; i++) h += '<span class="star' + (i < st ? " on" : "") + '" style="--n:' + i + '">★</span>';
   h += '</div><svg class="rbuild" viewBox="0 0 240 260" aria-hidden="true">' + $("scene").innerHTML.replace(/ id="[^"]*"/g, "") + "</svg>";
-  h += "<p>You typed " + sc.wpm + " words a minute with " + sc.acc + "% right. " + (sc.acc >= 98 ? "Excellent, very clean." : sc.acc >= 92 ? "That is a great start." : "Slower and cleaner will get you there.") + "</p>";
+  h += "<p>You typed " + sc.wpm + " words a minute with " + sc.acc + "% right. " + (sc.acc >= 98 ? "Excellent, very clean." : ok ? "That is a great start." : "Slower and cleaner will get you there.") + "</p>";
   if (ok && prevBest) h += "<p>" + (sc.wpm > prevBest ? "New best: " + sc.wpm + " words a minute, up from " + prevBest + "." : "Your best on this lesson is " + prevBest + " words a minute.") + "</p>";
   if (!ok) {
     var sf = C.shortfall(sc, L, cur.correct, cur.errors);
@@ -221,7 +237,7 @@ function finish() {
     (ok && L.idx === C.LESSONS.length - 1 ? graduationHtml() : "");
   $("result").innerHTML = h;
   $("result").classList.remove("hidden"); $("result").focus();
-  $("again").onclick = function () { startPlay(L, cur.weak ? weakKeys() : null); };
+  $("again").onclick = function () { startPlay(L, cur.weak ? C.weakKeys(prog.keys) : null); };
   if ($("nxt")) $("nxt").onclick = function () { openLesson(C.LESSONS[L.idx + 1]); };
   $("tomenu").onclick = renderMenu;
 }
@@ -264,17 +280,17 @@ function renderStats() {
   heatKb($("heat"));
   ["chartW", "chartA"].forEach(function (id) { $(id).parentNode.classList.toggle("hidden", prog.hist.length < 2); });
   $("sempty").classList.toggle("hidden", prog.hist.length >= 2);
-  var w = weakKeys(); $("heatnote").textContent = w ? "Keys to practice: " + w.split("").join(" ") + ". Use the weak keys button on the lessons page." : "No trouble keys yet. Nice.";
+  var w = C.weakKeys(prog.keys); $("heatnote").textContent = w ? "Keys to practice: " + w.split("").join(" ") + ". Use the weak keys button on the lessons page." : "No trouble keys yet. Nice.";
 }
 $("weak").onclick = function () {
-  var w = weakKeys(); if (!w) { $("weaknote").textContent = " No trouble keys yet. Finish a few lessons and I will find the ones that need practice."; return; }
+  var w = C.weakKeys(prog.keys); if (!w) { $("weaknote").textContent = " No trouble keys yet. Finish a few lessons and I will find the ones that need practice."; return; }
   var last = 0; C.LESSONS.forEach(function (L) { if (unlocked(L.idx)) last = L.idx; });
   var base = C.LESSONS[last];
   openLesson({idx: -1, unit: null, id: "Weak keys", title: "practice", nw: "", tip: "Extra practice on the keys you miss most.", mode: "weak", minWpm: 0, allowed: base.allowed}, w);
 };
 $("unlock").onclick = function (e) { e.preventDefault(); prog.all = true; save(); renderMenu(); };
-$("reset").onclick = function (e) { e.preventDefault(); if (confirm("Erase all your stars, stats and your city and start again from lesson 1.1? This cannot be undone.")) { prog = {stars: {}, best: {}, keys: {}, city: {}, hist: []}; save(); renderMenu(); } };
+$("reset").onclick = function (e) { e.preventDefault(); if (confirm("Erase all your stars, stats and your city and start again from lesson 1.1? This cannot be undone.")) { prog = C.sanitize(null); save(); renderMenu(); } };
 $("wstart").onclick = function () { openLesson(C.LESSONS[0]); };
-renderMenu();
-if (typeof window !== "undefined") window.__app = {start: function (i) { openLesson(C.LESSONS[i]); }, getCur: function () { return cur; }};
+renderMenu(); booted = true;
+if (typeof window !== "undefined") window.__app = {menu: renderMenu, start: function (i) { openLesson(C.LESSONS[i]); }, getCur: function () { return cur; }};
 })();

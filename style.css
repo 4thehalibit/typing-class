@@ -110,3 +110,7 @@ html:not([data-motion=reduced]) .starrow .star.on{animation:pop .4s calc(var(--n
 /* settings card */
 #look label{display:inline-flex;align-items:center;gap:6px;margin:6px 16px 6px 0}
 #look select{font:inherit;padding:8px;border-radius:6px;background:var(--panel2);color:var(--text);border:1px solid var(--dim);min-height:44px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#notice{min-height:1.4em;margin:0 0 8px;padding:6px 12px;font-weight:600}
+#notice:empty{background:none;border-color:transparent;padding-top:0;padding-bottom:0}
+[tabindex="-1"]:focus{outline:none}
