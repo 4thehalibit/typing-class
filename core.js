@@ -193,6 +193,17 @@ function summary(hist, now) {
   return s;
 }
 
-var api = {summary: summary, WORDS: WORDS, UNITS: UNITS, LESSONS: LESSONS, genText: genText, fingerFor: fingerFor, baseOf: baseOf, score: score, passed: passed, Model: Model, MAXFLOORS: MAXFLOORS, within: within, SENT: SENT};
+var FNAMES = ["left pinky", "left ring finger", "left middle finger", "left index finger", "right index finger", "right middle finger", "right ring finger", "right pinky", "thumb"];
+function fingerName(ch) { return FNAMES[fingerFor(ch).f] || ""; }
+// First unlocked lesson without a star (the "Continue" lesson); null when all are done.
+function nextLesson(prog, lessons) {
+  for (var i = 0; i < lessons.length; i++) { if (!prog.all && i > 0 && !prog.stars[i - 1]) return null; if (!prog.stars[i]) return lessons[i]; }
+  return null;
+}
+// How far a failed try was from passing: extra correct keys needed for 92% accuracy, and the WPM gap.
+function shortfall(sc, lesson, correct, errors) {
+  return {keys: Math.max(0, Math.ceil(errors * 92 / 8) - correct), wpm: Math.max(0, lesson.minWpm - sc.wpm)}; // c/(c+e) >= .92
+}
+var api = {fingerName: fingerName, nextLesson: nextLesson, shortfall: shortfall, summary: summary, WORDS: WORDS, UNITS: UNITS, LESSONS: LESSONS, genText: genText, fingerFor: fingerFor, baseOf: baseOf, score: score, passed: passed, Model: Model, MAXFLOORS: MAXFLOORS, within: within, SENT: SENT};
 if (typeof module !== "undefined") module.exports = api; else root.Core = api;
 })(this);

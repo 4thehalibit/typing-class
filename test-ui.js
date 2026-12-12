@@ -7,19 +7,22 @@ JSDOM.fromFile(path,{runScripts:"dangerously",resources:"usable",pretendToBeVisu
   const $=id=>d.getElementById(id), key=k=>d.dispatchEvent(new w.KeyboardEvent("keydown",{key:k,bubbles:true,cancelable:true}));
   const btns=[...d.querySelectorAll(".lesson")];
   assert.strictEqual(btns.length,41); assert(!btns[0].disabled && btns[1].disabled);
+  assert(!$("welcome").classList.contains("hidden")&&$("units").classList.contains("hidden")&&$("nexthero").classList.contains("hidden"),"first run shows welcome only");
+  assert(d.querySelectorAll("details.locked .lesson[disabled][aria-label]").length>=30,"locked units collapsed with aria-labels");
   // open lesson 0 via click, intro -> Enter -> play
   btns[0].click(); assert(!$("intro").classList.contains("hidden"));
   key("Enter"); assert(!$("play").classList.contains("hidden"));
   let cur=w.__app.getCur(); assert(cur.text.length>50);
   // type 6 correct, then a wrong key: floors grow then one falls
   for(let i=0;i<8;i++)key(cur.text[i]); assert.strictEqual(cur.model.floors,2); assert.strictEqual($("floors").children.length,2);
-  const wrong=cur.text[8]==="x"?"y":"x"; key(wrong); assert.strictEqual(cur.model.floors,1); assert.strictEqual(cur.errors,1);
+  const wrong=cur.text[8]==="x"?"y":"x"; key(wrong); assert.strictEqual(cur.model.floors,1); assert.strictEqual(cur.errors,1); assert(/highlighted key.*use your/.test($("coach").textContent),$("coach").textContent);
   assert(d.querySelectorAll(".piece.fall").length===1);
   assert.strictEqual(cur.pos,8,"wrong key must not advance");
   // finish perfectly -> result
   for(let i=8;i<cur.text.length;i++)key(cur.text[i]);
   assert(!$("result").classList.contains("hidden")); assert(/Lesson complete/.test($("result").textContent),$("result").textContent);
-  $("tomenu").click(); assert(!$("lessons")&&true);
+  assert(/words a minute with [0-9]+% right/.test($("result").textContent)&&d.querySelectorAll(".starrow .star").length===3);
+  $("tomenu").click(); assert($("welcome").classList.contains("hidden")&&/Lesson 1.2/.test($("nexthero").textContent),"hero points at next lesson"); assert(/1 of 6|1\/6 done/.test($("units").textContent));
   assert(![...d.querySelectorAll(".lesson")][1].disabled,"lesson 2 should unlock");
   // every lesson plays through without errors (unlock all first)
   $("unlock").click();

@@ -41,4 +41,13 @@ assert.strictEqual(st.streak, 4); assert.strictEqual(st.best, 30); assert.strict
 assert.strictEqual(C.summary([H(1, 10, 90), H(2, 10, 90)], now).streak, 2, "yesterday still counts");
 assert.strictEqual(C.summary([H(5, 10, 90), H(0, 10, 90)], now).streak, 1, "a gap breaks the streak");
 assert.strictEqual(C.summary([], now).streak, 0);
+// D2/D3/D5 helpers
+assert.strictEqual(C.nextLesson({stars: {}}, C.LESSONS).idx, 0);
+assert.strictEqual(C.nextLesson({stars: {0: 1, 1: 2}}, C.LESSONS).idx, 2);
+assert.strictEqual(C.nextLesson({stars: {0: 1, 2: 1}}, C.LESSONS).idx, 1);
+var allS = {}; C.LESSONS.forEach(function (L) { allS[L.idx] = 1; }); assert.strictEqual(C.nextLesson({stars: allS}, C.LESSONS), null);
+assert.strictEqual(C.shortfall({wpm: 10}, {minWpm: 12}, 90, 10).keys, 25);
+assert.strictEqual(C.shortfall({wpm: 10}, {minWpm: 12}, 90, 10).wpm, 2);
+assert.strictEqual(C.shortfall({wpm: 10}, {minWpm: 5}, 99, 1).keys, 0);
+assert.strictEqual(C.fingerName("s"), "left ring finger"); assert.strictEqual(C.fingerName("?"), "right pinky"); assert.strictEqual(C.fingerName(" "), "thumb");
 console.log("ok: " + C.LESSONS.length + " lessons");

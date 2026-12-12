@@ -20,22 +20,39 @@ function renderMenu() {
   view = "menu"; cur = null; clearInterval(timer); show("menu");
   var done = Object.keys(prog.stars).length, best = 0; for (var k in prog.best) best = Math.max(best, prog.best[k]);
   $("summary").textContent = done + " of " + C.LESSONS.length + " lessons complete" + (best ? " · best " + best + " WPM" : "");
-  var h = "";
+  var h = "", firstRun = !done && !prog.all, nx = C.nextLesson(prog, C.LESSONS);
   C.UNITS.forEach(function (u, ui) {
-    h += '<div class="unit"><h2>Unit ' + (ui + 1) + ": " + u.name + "<span>" + u.blurb + '</span></h2><div class="lessons">';
-    C.LESSONS.filter(function (L) { return L.unit === ui; }).forEach(function (L) {
-      var s = prog.stars[L.idx] || 0;
-      h += '<button class="lesson" data-i="' + L.idx + '"' + (unlocked(L.idx) ? "" : " disabled") + "><b>" + L.id + " " + L.title + '</b><span class="stars">' + "★".repeat(s) + "☆".repeat(3 - s) + "</span></button>";
+    var ls = C.LESSONS.filter(function (L) { return L.unit === ui; }), n = ls.filter(function (L) { return prog.stars[L.idx]; }).length, open = ls.some(function (L) { return unlocked(L.idx); });
+    h += (open ? '<div class="unit">' : '<details class="unit locked"><summary>🔒 Unit ' + (ui + 1) + ": " + u.name + " (locked: finish Unit " + ui + " first)</summary>") +
+      (open ? "<h2>Unit " + (ui + 1) + ": " + u.name + "<span>" + u.blurb + '</span></h2><p class="uprog"><span class="bar"><i style="width:' + Math.round(100 * n / ls.length) + '%"></i></span> ' + n + "/" + ls.length + " done</p>" : "") + '<div class="lessons">';
+    ls.forEach(function (L) {
+      var s = prog.stars[L.idx] || 0, ok = unlocked(L.idx), name = L.id + " " + L.title;
+      h += '<button class="lesson" data-i="' + L.idx + '"' + (ok ? "" : ' disabled aria-label="' + name + ', locked. Finish the lesson before it to open this one."') + "><b>" + (ok ? "" : "🔒 ") + name + '</b><span class="stars" aria-label="' + s + ' of 3 stars">' + "★".repeat(s) + "☆".repeat(3 - s) + "</span></button>";
     });
-    h += "</div></div>";
+    h += "</div>" + (open ? "</div>" : "</details>");
   });
   $("units").innerHTML = h;
+  $("units").classList.toggle("hidden", firstRun); $("welcome").classList.toggle("hidden", !firstRun);
+  if (firstRun) drawHands();
+  var hero = $("nexthero"); hero.classList.toggle("hidden", firstRun || !nx);
+  if (nx && !firstRun) hero.innerHTML = '<p class="dim" style="margin:0">Next up</p><h2>Lesson ' + nx.id + ": " + nx.title + '</h2><p style="margin:0 0 12px">About ' + (nx.mode === "timed" ? 1 : 2) + ' to 4 minutes. Take your time.</p><button class="btn big" id="herogo">Continue</button>';
+  if ($("herogo")) $("herogo").onclick = function () { openLesson(nx); };
+  $("nokb").classList.toggle("hidden", !noKeyboard());
   drawCity();
   var g = $("grad"), gradIdx = C.LESSONS.length - 1;
   var showGrad = prog.stars[gradIdx] || location.hash === "#graduation"; // the hash lets anyone preview it
   g.classList.toggle("hidden", !showGrad);
   if (showGrad) g.innerHTML = graduationHtml();
-  var w = weakKeys(); $("weaknote").textContent = w ? " Your trouble keys: " + w.split("").join(" ") : " Keep practicing and I will track the keys you miss.";
+  var w = weakKeys(); $("weaknote").textContent = w ? " Your trouble keys: " + w.split("").join(" ") + ". These are keys you often mistype. The button makes a short drill of just them." : " I keep track of keys you mistype. Finish a few lessons and they will show up here.";
+}
+function noKeyboard() { return !!(window.matchMedia && matchMedia("(pointer:coarse)").matches && !matchMedia("(any-pointer:fine)").matches); }
+function drawHands() { // 8 fingers on the home row, colored like the on-screen keyboard
+  var keys = "ASDFJKL;", len = [34, 44, 50, 46, 46, 50, 44, 34], h = "";
+  keys.split("").forEach(function (k, i) {
+    var x = 20 + i * 36 + (i > 3 ? 36 : 0), top = 20 + (50 - len[i]);
+    h += '<rect x="' + x + '" y="' + top + '" width="28" height="' + (80 - top) + '" rx="13" fill="' + COLORS[i] + '"/><text x="' + (x + 14) + '" y="72" text-anchor="middle" style="font:700 15px ui-monospace,monospace;fill:#000">' + k + "</text>";
+  });
+  $("hands").innerHTML = h + '<text x="90" y="102" text-anchor="middle" class="hl">left hand</text><text x="250" y="102" text-anchor="middle" class="hl">right hand</text>';
 }
 function graduationHtml() {
   return "<h2>🎓 You graduated!</h2><p>You can type with all ten fingers. Now go test your skills out in the wild. These sites are great for building speed:</p><div class='links'>" +
@@ -97,9 +114,14 @@ function startPlay(L, weak) {
   $("text").innerHTML = (text.match(/\S+\s?/g) || []).map(function (w) { return '<span class="w">' + w.split("").map(function (c) { return '<span class="c">' + esc(c) + "</span>"; }).join("") + "</span>"; }).join("");
   cur.sp = $("text").querySelectorAll(".c");
   drawKb($("kb"), L);
+  cur.run = 0; cur.bad = 0; $("text").classList.add("idle");
+  coach("Press any key to begin. Your timer starts with your first key. First key: " + keyName(text[0]) + ", " + fingerCue(text[0]) + ".");
   $("scap").textContent = "Type " + 4 + " keys in a row to add a floor. A mistake knocks the top floor off!";
   drawScene(); paint();
 }
+function coach(msg) { $("coach").textContent = msg; }
+function keyName(c) { return c === " " ? "the space bar" : c === c.toUpperCase() && c !== c.toLowerCase() ? "capital " + c : c; }
+function fingerCue(c) { var f = C.fingerFor(c), n = C.fingerName(c); return "use your " + n + (f.shift ? " and hold the " + (f.shift === "L" ? "left" : "right") + " Shift with your " + (f.shift === "L" ? "left" : "right") + " pinky" : ""); }
 function drawScene() { $("scene").innerHTML = '<rect x="0" y="240" width="240" height="20" fill="#3d4a33"/><g id="floors"></g><g id="roof"></g>'; }
 function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function pieceHtml(i, idx) {
@@ -130,13 +152,17 @@ document.addEventListener("keydown", function (e) {
   if (view === "intro" && e.key === "Enter") { e.preventDefault(); $("istart").click(); return; }
   if (view !== "play" || !cur || cur.over || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
   e.preventDefault();
-  if (!cur.t0) { cur.t0 = Date.now(); if (cur.limit) timer = setInterval(function () { paint(); if (Date.now() - cur.t0 >= cur.limit) finish(); }, 250); }
+  if (!cur.t0) { $("text").classList.remove("idle"); cur.t0 = Date.now(); if (cur.limit) timer = setInterval(function () { paint(); if (Date.now() - cur.t0 >= cur.limit) finish(); }, 250); }
   var want = cur.text[cur.pos];
   if (e.key === want) {
     cur.pos++; cur.correct++; cur.err = false; cur.hit[want] = (cur.hit[want] || 0) + 1;
-    if (cur.model.correct() === "add") addPiece();
+    cur.run++; cur.bad = 0;
+    if (cur.model.correct() === "add") { addPiece(); coach("A new floor! " + cur.run + " in a row, keep it steady."); }
+    else if (cur.run % 8 === 0) coach("Nice, " + cur.run + " in a row.");
+    else if (cur.errors && cur.run === 3) coach("Good, you are back on track.");
   } else {
-    cur.errors++; cur.err = true; cur.miss[want] = (cur.miss[want] || 0) + 1;
+    cur.errors++; cur.err = true; cur.run = 0; cur.bad++;
+    coach(cur.bad >= 3 ? "Take a breath and slow down. Accuracy first, speed comes later. Press " + keyName(want) + ": " + fingerCue(want) + "." : "Not quite. Press the highlighted key (" + keyName(want) + "): " + fingerCue(want) + "."); cur.miss[want] = (cur.miss[want] || 0) + 1;
     if (cur.model.error() === "fall") dropPiece();
     var t = $("text"); t.classList.remove("shake"); void t.offsetWidth; t.classList.add("shake");
   }
@@ -155,7 +181,7 @@ function finish() {
   var L = cur.L, ms = cur.limit ? Math.min(cur.limit, Date.now() - cur.t0) : Date.now() - cur.t0, sc = C.score(cur.correct, cur.errors, ms), ok = C.passed(L, sc);
   Object.keys(cur.hit).forEach(function (c) { var s = prog.keys[c] = prog.keys[c] || [0, 0]; s[0] += cur.hit[c]; });
   Object.keys(cur.miss).forEach(function (c) { var s = prog.keys[c] = prog.keys[c] || [0, 0]; s[1] += cur.miss[c]; });
-  var rec = "";
+  var prevBest = prog.best[L.idx] || 0;
   if (!cur.weak) {
     if (ok) { prog.stars[L.idx] = Math.max(prog.stars[L.idx] || 0, sc.stars); }
     prog.city[L.idx] = Math.max(prog.city[L.idx] || 0, cur.model.floors);
@@ -168,17 +194,24 @@ function finish() {
     $("roof").innerHTML = '<polygon points="' + x0 + "," + y0 + " 120," + (y0 - 22) + " " + (x0 + W) + "," + y0 + '" fill="#8a3b3b"/>';
   }
   var missed = Object.keys(cur.miss).sort(function (a, b) { return cur.miss[b] - cur.miss[a]; }).slice(0, 5);
-  var why = ok ? "Lesson complete!" : sc.acc < 92 ? "Not quite. Aim for 92% accuracy and try again." : "Great accuracy! Now aim for " + L.minWpm + " WPM.";
-  var next = !cur.weak && ok && L.idx + 1 < C.LESSONS.length;
-  $("result").innerHTML = "<b>" + why + '</b> <span class="stars">' + "★".repeat(ok ? sc.stars : 0) + "☆".repeat(3 - (ok ? sc.stars : 0)) + "</span><br>" + sc.wpm + " WPM &middot; " + sc.acc + "% accuracy &middot; " + cur.model.floors + " floors" +
-    (missed.length ? "<br><span class='dim'>Keys to watch: " + missed.map(function (c) { return c === " " ? "space" : c; }).join(" ") + "</span>" : "") + "<br><br>" +
-    '<button class="btn" id="again">Try again</button>' + (next ? '<button class="btn" id="nxt">Next lesson</button>' : "") + '<button class="btn ghost" id="tomenu">All lessons</button>' +
-    (ok && L.idx === C.LESSONS.length - 1 ? "<br><br>" + graduationHtml() : "");
-  $("result").classList.remove("hidden");
+  var next = !cur.weak && ok && L.idx + 1 < C.LESSONS.length, st = ok ? sc.stars : 0, h = "";
+  h += "<h2>" + (ok ? "Lesson complete!" : "Almost there") + '</h2><div class="starrow" aria-label="' + st + ' of 3 stars">';
+  for (var i = 0; i < 3; i++) h += '<span class="star' + (i < st ? " on" : "") + '" style="--n:' + i + '">★</span>';
+  h += '</div><svg class="rbuild" viewBox="0 0 240 260" aria-hidden="true">' + $("scene").innerHTML.replace(/ id="[^"]*"/g, "") + "</svg>";
+  h += "<p>You typed " + sc.wpm + " words a minute with " + sc.acc + "% right. " + (sc.acc >= 98 ? "Excellent, very clean." : sc.acc >= 92 ? "That is a great start." : "Slower and cleaner will get you there.") + "</p>";
+  if (ok && prevBest) h += "<p>" + (sc.wpm > prevBest ? "New best: " + sc.wpm + " words a minute, up from " + prevBest + "." : "Your best on this lesson is " + prevBest + " words a minute.") + "</p>";
+  if (!ok) {
+    var sf = C.shortfall(sc, L, cur.correct, cur.errors);
+    h += "<p>" + (sf.keys ? "Almost. About " + sf.keys + " more correct keys with no new mistakes would have passed." : "Your accuracy is good. To pass, aim for about " + sf.wpm + " more words a minute, with no hurry.") + "</p><p class='dim'>Tip: slow down a little and look at the highlighted key before you press. Mistakes cost more time than a slower pace.</p>";
+  }
+  if (missed.length) h += "<p>What to practice: " + missed.map(function (c) { return "<span class='chip'>" + (c === " " ? "space" : esc(c)) + "</span>"; }).join(" ") + "</p>";
+  h += '<p><button class="btn big" id="' + (next ? "nxt" : "again") + '">' + (next ? "Next lesson" : "Try again") + "</button></p><p>" + (next ? '<button class="btn ghost" id="again">Try again</button>' : "") + '<button class="btn ghost" id="tomenu">All lessons</button></p>' +
+    (ok && L.idx === C.LESSONS.length - 1 ? graduationHtml() : "");
+  $("result").innerHTML = h;
+  $("result").classList.remove("hidden"); $("result").focus();
   $("again").onclick = function () { startPlay(L, cur.weak ? weakKeys() : null); };
   if ($("nxt")) $("nxt").onclick = function () { openLesson(C.LESSONS[L.idx + 1]); };
   $("tomenu").onclick = renderMenu;
-  $("result").scrollIntoView({behavior: "smooth", block: "nearest"});
 }
 
 // ---- wiring ----------------------------------------------------------------------
@@ -217,16 +250,19 @@ function renderStats() {
   lineChart($("chartW"), last.map(function (h) { return h.w; }), 0, mx, "#6aa9ff");
   lineChart($("chartA"), last.map(function (h) { return h.a; }), 70, 100, "#4cc38a");
   heatKb($("heat"));
+  ["chartW", "chartA"].forEach(function (id) { $(id).parentNode.classList.toggle("hidden", prog.hist.length < 2); });
+  $("sempty").classList.toggle("hidden", prog.hist.length >= 2);
   var w = weakKeys(); $("heatnote").textContent = w ? "Keys to practice: " + w.split("").join(" ") + ". Use the weak keys button on the lessons page." : "No trouble keys yet. Nice.";
 }
 $("weak").onclick = function () {
-  var w = weakKeys(); if (!w) { $("weaknote").textContent = " Nothing to practice yet. Finish a few lessons first."; return; }
+  var w = weakKeys(); if (!w) { $("weaknote").textContent = " No trouble keys yet. Finish a few lessons and I will find the ones that need practice."; return; }
   var last = 0; C.LESSONS.forEach(function (L) { if (unlocked(L.idx)) last = L.idx; });
   var base = C.LESSONS[last];
   openLesson({idx: -1, unit: null, id: "Weak keys", title: "practice", nw: "", tip: "Extra practice on the keys you miss most.", mode: "weak", minWpm: 0, allowed: base.allowed}, w);
 };
 $("unlock").onclick = function (e) { e.preventDefault(); prog.all = true; save(); renderMenu(); };
-$("reset").onclick = function (e) { e.preventDefault(); if (confirm("Reset all progress?")) { prog = {stars: {}, best: {}, keys: {}, city: {}, hist: []}; save(); renderMenu(); } };
+$("reset").onclick = function (e) { e.preventDefault(); if (confirm("Erase all your stars, stats and your city and start again from lesson 1.1? This cannot be undone.")) { prog = {stars: {}, best: {}, keys: {}, city: {}, hist: []}; save(); renderMenu(); } };
+$("wstart").onclick = function () { openLesson(C.LESSONS[0]); };
 renderMenu();
 if (typeof window !== "undefined") window.__app = {start: function (i) { openLesson(C.LESSONS[i]); }, getCur: function () { return cur; }};
 })();

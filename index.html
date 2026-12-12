@@ -4,28 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Typing Class</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <main>
   <div class="top"><h1>Typing Class</h1><span><span class="dim" id="summary"></span> <button class="btn sm" id="statsbtn">Stats</button></span></div>
 
+  <p id="nokb" class="notice hidden" role="status">Typing Class needs a physical keyboard. You can look around here, but to practice please open it on a laptop or desktop, or attach a keyboard.</p>
+
   <section id="menu">
+    <div id="welcome" class="card welcome hidden"><h2>Welcome! Learn to type, one small step at a time.</h2>
+      <p>No rush. Accuracy first. You will not be graded.</p>
+      <svg id="hands" viewBox="0 0 320 110" role="img" aria-label="Both hands resting on the home row: left hand on A S D F, right hand on J K L semicolon. Each finger has its own color."></svg>
+      <p><button class="btn big" id="wstart">Start lesson 1.1</button></p></div>
+    <div id="nexthero" class="card hero hidden"></div>
     <div class="card"><svg id="city" viewBox="0 0 656 96" preserveAspectRatio="xMinYMax meet"></svg>
       <p class="cap" id="citycap"></p></div>
-    <div class="card"><details><summary>Start here: posture and hand position</summary>
+    <div class="card"><details><summary>Posture and hand position (a quick reminder)</summary>
       <p>Sit up straight with your feet flat on the floor. Keep your wrists relaxed and floating, not resting on the desk. Put your fingers on the home row: left hand on A S D F, right hand on J K L ; and your thumbs on the space bar. Feel the little bumps on F and J. After every key, return to home. Look at the screen, never at your hands. Go slowly. Accuracy first, speed comes by itself.</p></details></div>
     <div id="grad" class="card grad hidden"></div>
     <div id="units"></div>
     <div class="card"><button class="btn sm" id="weak">Practice my weak keys</button>
       <span class="dim" id="weaknote"></span>
-      <p class="dim" style="margin:10px 0 0"><a href="#" id="unlock">Unlock all lessons</a> &middot; <a href="#" id="reset">Reset progress</a></p></div>
+      <details id="settings" style="margin-top:12px"><summary>Settings</summary>
+        <p><a href="#" id="unlock">Unlock all lessons</a> (open every lesson now, your stars are kept)<br><a href="#" id="reset">Reset progress</a> (erase all stars, stats and your city)</p></details></div>
   </section>
 
   <section id="stats" class="hidden">
     <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Your stats</h2><button class="btn ghost sm" id="sback">Lessons</button></div>
       <div class="tiles" id="tiles"></div></div>
-    <div class="card"><h2>Speed (WPM)</h2><svg id="chartW" class="chart" viewBox="0 0 600 130"></svg></div>
+    <div class="card" id="sempty"><h2>Your charts will grow here</h2><p class="dim" style="margin:0">Finish two or more lessons and your speed and accuracy charts appear. Every try counts, even the messy ones.</p></div>
+    <div class="card"><h2>Speed (<abbr title="words per minute">WPM</abbr>)</h2><svg id="chartW" class="chart" viewBox="0 0 600 130"></svg></div>
     <div class="card"><h2>Accuracy (%)</h2><svg id="chartA" class="chart" viewBox="0 0 600 130"></svg></div>
     <div class="card"><h2>Your keys</h2><p class="dim" style="margin:0">Green keys are solid. Red keys are the ones you miss most. Gray keys have no data yet.</p>
       <div class="kbwrap" id="heat"></div><p class="cap" id="heatnote"></p></div>
@@ -45,17 +54,18 @@
           <div style="display:flex;justify-content:space-between;align-items:center"><b id="title"></b><button class="btn ghost sm" id="back">Lessons</button></div>
           <p class="tip" id="tip"></p>
           <div id="text"></div>
-          <div class="stats"><span>Speed <b id="wpm">0</b> WPM</span><span>Accuracy <b id="acc">100</b>%</span><span id="pl">Progress <b id="prog">0</b>%</span></div>
+          <p id="coach" class="coach" role="status" aria-live="polite">Press any key to begin. Your timer starts with the first key.</p>
+          <div class="stats"><span>Speed <b id="wpm">0</b> <abbr title="words per minute">WPM</abbr></span><span>Accuracy <b id="acc">100</b>%</span><span id="pl">Progress <b id="prog">0</b>%</span></div>
         </div>
         <div class="kbwrap" id="kb"></div>
       </div>
       <div class="card"><svg id="scene" viewBox="0 0 240 260"></svg>
         <p class="cap" id="scap"></p></div>
     </div>
-    <div class="card hidden res" id="result"></div>
+    <div class="card hidden res" id="result" role="status" tabindex="-1"></div>
   </section>
 </main>
-<script src="core.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="core.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
