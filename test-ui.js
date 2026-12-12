@@ -128,6 +128,11 @@ async function scenarios(){
  { const {w,d}=boot({typingclass2:J({all:true,keys:{q:[10,5],e:[100,1]}})}),$=id=>d.getElementById(id);
   assert(/q/.test($("weaknote").textContent)); $("weak").click(); assert(!hid(d,"intro")&&/q/.test($("ichips").textContent)); kdown(w,"Enter"); assert(w.__app.getCur().text.indexOf("q")>=0,"weak drill has q");
  }
+
+ // weak drill "Try again" once keys are no longer weak must stay a weak drill (nothing saved under lesson -1)
+ { const {w,d}=boot({typingclass2:J({all:true,keys:{q:[0,3]}})}),$=id=>d.getElementById(id); $("weak").click(); kdown(w,"Enter");
+  for(let r=0;r<4;r++){ const c=w.__app.getCur(); for(const ch of c.text){ kdown(w,ch); if(c.over)break; } $("again").click(); }
+  assert(w.__app.getCur().weak,"again keeps weak drill"); assert(!/"-1"/.test(w.localStorage.getItem("typingclass2")),"no stars for lesson -1"); }
  { const {w,d}=boot(),$=id=>d.getElementById(id); $("weak").click(); assert(hid(d,"intro")&&/No trouble keys/.test($("weaknote").textContent),"weak button with no data"); }
  { const a=boot(),$=id=>a.d.getElementById(id); $("unlock").click(); assert(saved(a.w).all===true);
   const b=boot({typingclass2:a.w.localStorage.getItem("typingclass2")}); assert([...b.d.querySelectorAll(".lesson")].every(x=>!x.disabled),"unlock-all survives a reload");

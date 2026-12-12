@@ -237,7 +237,7 @@ function finish() {
     (ok && L.idx === C.LESSONS.length - 1 ? graduationHtml() : "");
   $("result").innerHTML = h;
   $("result").classList.remove("hidden"); $("result").focus();
-  $("again").onclick = function () { startPlay(L, cur.weak ? C.weakKeys(prog.keys) : null); };
+  $("again").onclick = function () { startPlay(L, cur.weak ? C.weakKeys(prog.keys) || pending.weak : null); };
   if ($("nxt")) $("nxt").onclick = function () { openLesson(C.LESSONS[L.idx + 1]); };
   $("tomenu").onclick = renderMenu;
 }

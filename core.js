@@ -252,7 +252,7 @@ function recordResult(prog, L, sc, floors, x) {
   Object.keys(x.hit).forEach(function (c) { var s = prog.keys[c] = prog.keys[c] || [0, 0]; s[0] += x.hit[c]; });
   Object.keys(x.miss).forEach(function (c) { var s = prog.keys[c] = prog.keys[c] || [0, 0]; s[1] += x.miss[c]; });
   var tries = Object.keys(x.hit).reduce(function (a, c) { return a + x.hit[c]; }, 0) + Object.keys(x.miss).reduce(function (a, c) { return a + x.miss[c]; }, 0);
-  if (!x.weak && ok) {
+  if (!x.weak && ok && L.idx >= 0) {
     prog.stars[L.idx] = Math.max(prog.stars[L.idx] || 0, sc.stars);
     prog.city[L.idx] = Math.max(prog.city[L.idx] || 0, floors);
     if (sc.wpm > prevBest) prog.best[L.idx] = sc.wpm;
