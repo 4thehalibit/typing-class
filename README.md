@@ -1,9 +1,14 @@
 # Typing Class
 
-Self-paced touch typing lessons in a single `index.html`. No build, no dependencies.
+A self-paced touch typing course for beginners, from "where do my fingers go?" to fluent typing.
+Static site: no build, no dependencies, works offline.
 
-- 17 lessons: home row first, then new letters two at a time, then sentences
-- On-screen keyboard colored by finger, next key highlighted
-- 92% accuracy unlocks the next lesson; 1-3 stars; progress saved in your browser
+- 41 lessons in 8 units: home row, top row, bottom row, capitals and punctuation, numbers, symbols, building speed, fluency
+- On-screen keyboard colored by finger, with the next key (and the right Shift) highlighted
+- A building grows as you type: 4 correct keys in a row adds a floor, a mistake knocks the top one off
+- 92% accuracy unlocks the next lesson; speed targets only appear in the later units
+- Tracks your weak keys and builds practice for them; your finished buildings form a city
+- Ends with a graduation test and pointers to other sites (Monkeytype, Keybr, ...)
 
-Run locally: open `index.html`. Self-check: `node test.js`.
+Files: `index.html`, `style.css`, `app.js` (UI), `core.js` (lessons + logic).
+Checks: `node test.js` (engine), `npm i jsdom@22 && node test-ui.js` (whole app).

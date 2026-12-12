@@ -1,0 +1,39 @@
+// run: npm i jsdom@22 && node test-ui.js  - types every lesson through the real page in a fake browser
+const {JSDOM}=require("jsdom"),assert=require("assert"),path="/c/Development/typing-class/index.html".replace(/^\/c\//,"C:/");
+JSDOM.fromFile(path,{runScripts:"dangerously",resources:"usable",pretendToBeVisual:true}).then(dom=>{
+ const w=dom.window,d=w.document;w.scrollTo=()=>{};w.Element.prototype.scrollIntoView=()=>{};
+ const errs=[];w.addEventListener("error",e=>errs.push(e.message));
+ w.addEventListener("load",()=>setTimeout(()=>{
+  const $=id=>d.getElementById(id), key=k=>d.dispatchEvent(new w.KeyboardEvent("keydown",{key:k,bubbles:true,cancelable:true}));
+  const btns=[...d.querySelectorAll(".lesson")];
+  assert.strictEqual(btns.length,41); assert(!btns[0].disabled && btns[1].disabled);
+  // open lesson 0 via click, intro -> Enter -> play
+  btns[0].click(); assert(!$("intro").classList.contains("hidden"));
+  key("Enter"); assert(!$("play").classList.contains("hidden"));
+  let cur=w.__app.getCur(); assert(cur.text.length>50);
+  // type 6 correct, then a wrong key: floors grow then one falls
+  for(let i=0;i<8;i++)key(cur.text[i]); assert.strictEqual(cur.model.floors,2); assert.strictEqual($("floors").children.length,2);
+  const wrong=cur.text[8]==="x"?"y":"x"; key(wrong); assert.strictEqual(cur.model.floors,1); assert.strictEqual(cur.errors,1);
+  assert(d.querySelectorAll(".piece.fall").length===1);
+  assert.strictEqual(cur.pos,8,"wrong key must not advance");
+  // finish perfectly -> result
+  for(let i=8;i<cur.text.length;i++)key(cur.text[i]);
+  assert(!$("result").classList.contains("hidden")); assert(/Lesson complete/.test($("result").textContent),$("result").textContent);
+  $("tomenu").click(); assert(!$("lessons")&&true);
+  assert(![...d.querySelectorAll(".lesson")][1].disabled,"lesson 2 should unlock");
+  // every lesson plays through without errors (unlock all first)
+  $("unlock").click();
+  for(let i=0;i<41;i++){
+    w.__app.start(i); key("Enter"); cur=w.__app.getCur();
+    for(const c of cur.text){ key(c); if(w.__app.getCur().over)break; }
+    assert(w.__app.getCur().over,"lesson "+i+" did not finish");
+    assert(!$("result").classList.contains("hidden"),"no result "+i);
+    assert($("kb").querySelectorAll(".key").length>=44,"keyboard not drawn");
+  }
+  assert(!$("grad")||true); d.querySelector("#tomenu").click();
+  assert(!$("grad").classList.contains("hidden"),"graduation panel should show"); assert(/monkeytype/i.test($("grad").innerHTML));
+  assert.deepStrictEqual(errs,[],errs.join("|"));
+  console.log("e2e ok: 41 lessons typed through, unlocks, falling pieces, graduation links");
+  w.close();
+ },300));
+}).catch(e=>{console.error(e);process.exit(1)});

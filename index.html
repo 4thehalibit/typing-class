@@ -4,172 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Typing Class</title>
-<style>
-:root{--bg:#14161a;--panel:#1d2026;--text:#e8eaed;--dim:#8b919c;--ok:#4cc38a;--bad:#ef5b5b;--accent:#6aa9ff}
-@media (prefers-color-scheme:light){:root{--bg:#f4f5f7;--panel:#fff;--text:#1b1d21;--dim:#6b7280;--ok:#16a06a;--bad:#d33;--accent:#2563eb}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
-main{max-width:1000px;margin:0 auto;padding:20px 16px 60px}
-h1{font-size:1.4rem;margin:0 0 4px}.sub{color:var(--dim);margin:0 0 20px}
-.card{background:var(--panel);border-radius:12px;padding:18px;margin-bottom:16px}
-.lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.lesson{background:var(--panel);border:2px solid transparent;border-radius:10px;padding:12px;cursor:pointer;color:inherit;text-align:left;font:inherit}
-.lesson:hover:not(:disabled){border-color:var(--accent)}.lesson:disabled{opacity:.4;cursor:not-allowed}
-.lesson b{display:block}.lesson small{color:var(--dim)}.stars{color:#f5b942;letter-spacing:2px}
-#text{font:1.45rem/2.2rem ui-monospace,Consolas,monospace;min-height:7rem}.w{white-space:nowrap}.c{display:inline-block;width:1ch;text-align:center;white-space:pre}
-.done{color:var(--ok)}.c.cur{outline:2px solid var(--accent);outline-offset:-1px}.cur{background:var(--accent);color:#000;border-radius:3px}.cur.err{background:var(--bad);color:#fff}
-.stats{display:flex;gap:24px;color:var(--dim);margin-top:8px}.stats b{color:var(--text)}
-#kb{display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:10px;user-select:none}
-.row{display:flex;gap:6px}.key{width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:600 1rem ui-monospace,monospace;background:var(--panel);border-bottom:3px solid var(--f);color:var(--text);position:relative}
-.key.space{width:280px}.key.bump::after{content:"";position:absolute;bottom:6px;width:12px;height:3px;border-radius:2px;background:var(--dim)}
-.key.next{background:var(--f);color:#000;transform:translateY(-2px)}
-.key.dim{opacity:.35}
-.tip{color:var(--dim);margin:6px 0 0}button.btn{background:var(--accent);color:#000;border:0;border-radius:8px;padding:10px 18px;font:600 1rem system-ui;cursor:pointer}
-button.ghost{background:none;color:var(--dim);border:1px solid var(--dim)}
-.hidden{display:none}.res{font-size:1.1rem}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-<h1>Typing Class</h1>
-<p class="sub">Self-paced touch typing. Hit 92% accuracy to unlock the next lesson.</p>
+  <div class="top"><h1>Typing Class</h1><span class="dim" id="summary"></span></div>
 
-<div id="menu">
-  <div class="card"><div class="lessons" id="lessons"></div>
-  <p class="tip"><a href="#" id="unlock" style="color:var(--dim)">Unlock all lessons</a> &middot; <a href="#" id="reset" style="color:var(--dim)">Reset progress</a></p></div>
-</div>
+  <section id="menu">
+    <div class="card"><svg id="city" viewBox="0 0 656 96" preserveAspectRatio="xMinYMax meet"></svg>
+      <p class="cap" id="citycap"></p></div>
+    <div class="card"><details><summary>Start here: posture and hand position</summary>
+      <p>Sit up straight with your feet flat on the floor. Keep your wrists relaxed and floating, not resting on the desk. Put your fingers on the home row: left hand on A S D F, right hand on J K L ; and your thumbs on the space bar. Feel the little bumps on F and J. After every key, return to home. Look at the screen, never at your hands. Go slowly. Accuracy first, speed comes by itself.</p></details></div>
+    <div id="grad" class="card grad hidden"></div>
+    <div id="units"></div>
+    <div class="card"><button class="btn sm" id="weak">Practice my weak keys</button>
+      <span class="dim" id="weaknote"></span>
+      <p class="dim" style="margin:10px 0 0"><a href="#" id="unlock">Unlock all lessons</a> &middot; <a href="#" id="reset">Reset progress</a></p></div>
+  </section>
 
-<div id="play" class="hidden">
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <b id="title"></b><button class="btn ghost" id="back">Lessons</button></div>
-    <p class="tip" id="tip"></p>
-    <div id="text"></div>
-    <div class="stats"><span>Speed <b id="wpm">0</b> WPM</span><span>Accuracy <b id="acc">100</b>%</span><span>Progress <b id="prog">0</b>%</span></div>
-  </div>
-  <div id="kb"></div>
-  <div class="card hidden res" id="result" style="margin-top:16px"></div>
-</div>
+  <section id="intro" class="hidden">
+    <div class="card"><h2 id="itl"></h2><p class="dim" id="iunit"></p>
+      <p id="itip"></p><div class="chips" id="ichips"></div>
+      <div class="kbwrap" id="ikb"></div><div class="legend" id="ilegend"></div>
+      <p style="margin-top:16px"><button class="btn" id="istart">Start (Enter)</button><button class="btn ghost" id="iback">Back</button></p></div>
+  </section>
+
+  <section id="play" class="hidden">
+    <div class="layout">
+      <div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center"><b id="title"></b><button class="btn ghost sm" id="back">Lessons</button></div>
+          <p class="tip" id="tip"></p>
+          <div id="text"></div>
+          <div class="stats"><span>Speed <b id="wpm">0</b> WPM</span><span>Accuracy <b id="acc">100</b>%</span><span id="pl">Progress <b id="prog">0</b>%</span></div>
+        </div>
+        <div class="kbwrap" id="kb"></div>
+      </div>
+      <div class="card"><svg id="scene" viewBox="0 0 240 260"></svg>
+        <p class="cap" id="scap"></p></div>
+    </div>
+    <div class="card hidden res" id="result"></div>
+  </section>
 </main>
-<script>
-// --- data ---------------------------------------------------------------
-var WORDS = ("a add ads aid aim air all and any are art ask bad bag ban bar bat bed bee bid big bit bog box boy bud bug bun bus but buy cab can cap car cat cog cow cry cub cup cut dad dam day den did die dig dim dip dog dot dry dug ear eat egg elf elk end far fat fax fed fee few fig fin fit fix fly fog for fox fun gas get gig gum gun gut guy had ham hat hay hen her hid him hip his hit hog hop hot how hub hug hut ice ink inn jam jar jaw jet job jog joy key kid kit lab lad lap law lay leg let lid lip lit log lot low mad man map mat may men met mix mom mud mug nap net new nod nor not now nun nut oak oar odd off oil old one our out owl pad pan pat paw pay pea pen pet pie pig pin pit pot pro pub rag ran rat raw ray red rib rid rim rip rob rod row rub rug run sad sat saw say sea see set sew she shy sin sip sir sit six ski sky sly son sow spa spy sub sum sun tab tag tan tap tar tax tea ten the tie tin tip toe ton too top toy try tub tug two urn use van vet via vow wag war was wax way web wed wet who why wig win wit woe won wow yak yam yes yet you zip zoo able about above after again along among angry apple april arrow baker basic beach begin below bench black blank blind block board bread bring brown build cabin candy carry chair chase cheap check chest child clean clear climb clock close cloud coast color could count craft crowd daily dance dream drink drive eager early earth empty enjoy equal every field first flame floor focus force fresh front fruit funny giant glass globe grand grape great green group guess happy heart heavy horse house human ideal index joint judge juice knife known large laugh learn leave light limit lunch magic major maple match maybe metal model money month mouse music never night noble north novel ocean offer often order other paint paper party peace phone piano place plain plant point power price pride quick quiet radio raise range reach ready river rough round royal sauce scale scene sense shape share sharp shift short sight skill sleep small smile solid sound south space speak speed spend sport staff stand start state steam stone story sugar sunny sweet table taste teach thank thing think third those three tiger today topic touch tower trace track trade train treat trend truck trust truth under union unity upper usual value video visit voice watch water wheel where while white whole woman world worth young youth zebra").split(" ");
-var FJ = [{id:"fj",l:"fj",tip:"Rest your index fingers on F and J (feel the bumps). Left index = F, right index = J."},
- {id:"dk",l:"dk",tip:"Middle fingers: D (left) and K (right). Keep your index fingers on F and J."},
- {id:"sl",l:"sl",tip:"Ring fingers: S (left) and L (right)."},
- {id:"a",l:"a",tip:"Left pinky takes A. Your home row is now A S D F  J K L."},
- {id:"gh",l:"gh",tip:"Index fingers reach sideways: G (left) and H (right), then return home."},
- {id:"ei",l:"ei",tip:"Reach up: middle fingers type E (left) and I (right)."},
- {id:"ru",l:"ru",tip:"Index fingers reach up: R (left) and U (right)."},
- {id:"to",l:"to",tip:"T with the left index, O with the right ring finger."},
- {id:"nm",l:"nm",tip:"Right index fingers down: N and M."},
- {id:"cv",l:"cv",tip:"Left hand down: C (middle) and V (index)."},
- {id:"wy",l:"wy",tip:"W with the left ring finger, Y with the right index."},
- {id:"bp",l:"bp",tip:"B with the left index, P with the right pinky."},
- {id:"qx",l:"qx",tip:"Left pinky Q, left ring X."},
- {id:"z",l:"z",tip:"Left pinky Z. That is every letter!"}];
-var FINGER = {};("qaz:0 wsx:1 edc:2 rfvtgb:3 yhnujm:4 ik,:5 ol.:6 p;:7").split(" ").forEach(function(g){var p=g.split(":");p[0].split("").forEach(function(c){FINGER[c]=+p[1]})});
-var COLORS=["#c084fc","#f472b6","#fb923c","#facc15","#4cc38a","#22d3ee","#60a5fa","#a78bfa"];
-var ROWS=["qwertyuiop","asdfghjkl;","zxcvbnm,."];
-
-// --- lesson generation (pure) ---------------------------------------------
-function rnd(a){return a[Math.floor(Math.random()*a.length)]}
-function unlockedLetters(i){var s="";for(var k=0;k<=i&&k<FJ.length;k++)s+=FJ[k].l;return s}
-function makeText(i){
-  var n=FJ.length,letters,fresh,out=[];
-  if(i>=n){ // sentence lessons: full alphabet words + period
-    var pool=WORDS.filter(function(w){return w.length>2});
-    for(var s=0;s<5;s++){var len=4+Math.floor(Math.random()*3),ws=[];for(var j=0;j<len;j++)ws.push(rnd(pool));out.push(ws.join(" ")+".")}
-    return out.join(" ");
-  }
-  letters=unlockedLetters(i);fresh=FJ[i].l;
-  var ok=WORDS.filter(function(w){return w.split("").every(function(c){return letters.indexOf(c)>=0})});
-  var withNew=ok.filter(function(w){return w.split("").some(function(c){return fresh.indexOf(c)>=0})});
-  for(var k=0;k<14;k++){
-    var w=(withNew.length&&Math.random()<.7)?rnd(withNew):(ok.length?rnd(ok):"");
-    if(!w||ok.length<6){ // too few real words yet: letter drills
-      var d="";for(var m=0;m<4;m++)d+=rnd(fresh.split(""))+rnd(letters.split(""));w=d}
-    out.push(w);
-  }
-  return out.join(" ");
-}
-function lessonName(i){return i<FJ.length?"Letters: "+FJ[i].l.toUpperCase().split("").join(" "):"Sentences "+(i-FJ.length+1)}
-var TOTAL=FJ.length+3;
-function score(correct,errors,ms){var tot=correct+errors,acc=tot?Math.round(100*correct/tot):100,wpm=ms>0?Math.round(correct/5/(ms/60000)):0;
-  var stars=acc>=98?3:acc>=95?2:acc>=92?1:0;return{acc:acc,wpm:wpm,stars:stars}}
-
-// --- state ----------------------------------------------------------------
-var store={get:function(){try{return JSON.parse(localStorage.getItem("typingclass")||"{}")}catch(e){return {}}},
-  set:function(o){try{localStorage.setItem("typingclass",JSON.stringify(o))}catch(e){}}};
-var prog=store.get(); // {stars:{i:n}, all:bool}
-var $=function(id){return document.getElementById(id)};
-
-function unlocked(i){return prog.all||i===0||(prog.stars&&prog.stars[i-1]>0)}
-function renderMenu(){
-  var h="";for(var i=0;i<TOTAL;i++){var s=(prog.stars&&prog.stars[i])||0;
-    h+='<button class="lesson" data-i="'+i+'"'+(unlocked(i)?"":" disabled")+'><b>'+(i+1)+". "+lessonName(i)+'</b><span class="stars">'+"★".repeat(s)+"☆".repeat(3-s)+'</span></button>'}
-  $("lessons").innerHTML=h;
-}
-$("lessons").onclick=function(e){var b=e.target.closest(".lesson");if(b&&!b.disabled)start(+b.dataset.i)};
-$("unlock").onclick=function(e){e.preventDefault();prog.all=true;store.set(prog);renderMenu()};
-$("reset").onclick=function(e){e.preventDefault();if(confirm("Reset all progress?")){prog={};store.set(prog);renderMenu()}};
-$("back").onclick=function(){show("menu");renderMenu();cur=null};
-
-function show(id){$("menu").classList.toggle("hidden",id!=="menu");$("play").classList.toggle("hidden",id!=="play")}
-
-// keyboard drawing
-function drawKb(active){
-  var h="";ROWS.forEach(function(r,ri){h+='<div class="row" style="margin-left:'+(ri*14)+'px">';
-    r.split("").forEach(function(c){var bump=c==="f"||c==="j";var on=active.indexOf(c)>=0||(c===";"||c===","||c===".")&&active.indexOf(c)>=0;
-      h+='<div class="key'+(bump?" bump":"")+(on?"":" dim")+'" data-k="'+c+'" style="--f:'+COLORS[FINGER[c]]+'">'+c.toUpperCase()+'</div>'});h+="</div>"});
-  h+='<div class="row"><div class="key space" data-k=" " style="--f:#8b919c">space</div></div>';
-  $("kb").innerHTML=h;
-}
-function hint(ch){var old=document.querySelector(".key.next");if(old)old.classList.remove("next");
-  var k=document.querySelector('.key[data-k="'+(ch===" "?" ":ch)+'"]');if(k)k.classList.add("next")}
-
-// --- play -----------------------------------------------------------------
-var cur=null;
-function start(i){
-  cur={i:i,text:makeText(i),pos:0,correct:0,errors:0,t0:0,err:false};
-  $("title").textContent=(i+1)+". "+lessonName(i);
-  $("tip").textContent=i<FJ.length?FJ[i].tip:"Type full sentences. Look at the screen, not the keys.";
-  $("result").classList.add("hidden");show("play");
-  drawKb(i<FJ.length?unlockedLetters(i)+" ":"abcdefghijklmnopqrstuvwxyz ,.;");
-  build();paint();
-}
-function esc(c){return c==="<"?"&lt;":c==="&"?"&amp;":c}
-function build(){ // each char is a fixed 1ch box; a word plus its trailing space is one unbreakable unit
-  $("text").innerHTML=(cur.text.match(/\S+\s?/g)||[]).map(function(w){return '<span class="w">'+w.split("").map(function(c){return '<span class="c">'+esc(c)+"</span>"}).join("")+"</span>"}).join("");
-  cur.sp=$("text").querySelectorAll(".c")}
-function paint(){
-  var sp=cur.sp,p=cur.pos;
-  if(p>0)sp[p-1].className="c done";
-  if(sp[p])sp[p].className="c cur"+(cur.err?" err":"");
-  var ms=cur.t0?Date.now()-cur.t0:0,sc=score(cur.correct,cur.errors,ms);
-  $("wpm").textContent=sc.wpm;$("acc").textContent=sc.acc;$("prog").textContent=Math.round(100*p/cur.text.length);
-  if(cur.text[p])hint(cur.text[p])
-}
-document.addEventListener("keydown",function(e){
-  if(!cur||cur.pos>=cur.text.length||e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1)return;
-  e.preventDefault();if(!cur.t0)cur.t0=Date.now();
-  if(e.key===cur.text[cur.pos]){cur.pos++;cur.correct++;cur.err=false}else{cur.errors++;cur.err=true}
-  paint();
-  if(cur.pos>=cur.text.length)finish();
-});
-function finish(){
-  var sc=score(cur.correct,cur.errors,Date.now()-cur.t0),old=(prog.stars&&prog.stars[cur.i])||0;
-  prog.stars=prog.stars||{};if(sc.stars>old)prog.stars[cur.i]=sc.stars;store.set(prog);
-  var pass=sc.stars>0,next=cur.i+1<TOTAL;
-  $("result").innerHTML="<b>"+(pass?"Lesson complete!":"Almost - aim for 92% accuracy.")+"</b> <span class='stars'>"+"★".repeat(sc.stars)+"☆".repeat(3-sc.stars)+"</span><br>"+sc.wpm+" WPM &middot; "+sc.acc+"% accuracy<br><br>"+
-    '<button class="btn" id="again">Try again</button> '+(pass&&next?'<button class="btn" id="nxt">Next lesson</button>':"");
-  $("result").classList.remove("hidden");
-  $("again").onclick=function(){start(cur.i)};
-  if($("nxt"))$("nxt").onclick=function(){start(cur.i+1)};
-}
-renderMenu();
-
-// self-check (run `node index.html`-style via the extract in README): every lesson text uses only unlocked letters
-if(typeof module!=="undefined"){module.exports={start:start,getCur:function(){return cur},makeText:makeText,unlockedLetters:unlockedLetters,FJ:FJ,TOTAL:TOTAL,score:score}}
-</script>
+<script src="core.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

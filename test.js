@@ -1,23 +1,37 @@
-// run: node test.js  (loads index.html's script with a stub DOM, checks lesson generation + scoring)
-var fs=require("fs"),assert=require("assert");
-var src=fs.readFileSync(__dirname+"/index.html","utf8").match(/<script>([\s\S]*)<\/script>/)[1];
-var el=function(){return{style:{},classList:{toggle(){},add(){},remove(){}},set innerHTML(v){},set textContent(v){},set onclick(v){}}};
-var handlers=[],text={children:[],classList:{toggle(){},add(){},remove(){}},set innerHTML(v){this.children=(v.match(/<span class="c">/g)||[]).map(()=>({className:"c"}));this.words=(v.match(/<span class="w">/g)||[]).length},querySelectorAll(){return this.children},set textContent(v){}};
-global.document={getElementById:id=>id==="text"?text:el(),addEventListener(t,f){handlers.push(f)},querySelector(){return null}};
-global.localStorage={getItem(){return null},setItem(){}};
-global.confirm=()=>false;
-var m=new Function("module",src+";return module.exports")({exports:{}});
-for(var i=0;i<m.TOTAL;i++)for(var r=0;r<20;r++){
-  var t=m.makeText(i),ok=i<m.FJ.length?m.unlockedLetters(i)+" ":"abcdefghijklmnopqrstuvwxyz .";
-  assert(t.length>20,"lesson "+i+" too short");
-  t.split("").forEach(c=>assert(ok.indexOf(c)>=0,"lesson "+i+" has locked char '"+c+"' in: "+t));
-  if(i<m.FJ.length)assert(m.FJ[i].l.split("").some(c=>t.indexOf(c)>=0),"lesson "+i+" never uses a new key");
-}
-assert.deepStrictEqual(m.score(98,2,60000),{acc:98,wpm:20,stars:3});
-assert.strictEqual(m.score(90,10,1000).stars,0);
-// play-through: type lesson 0 perfectly via the keydown handler; no reflow = spans built once and only classes change
-m.start(0);var n=text.children.length;assert(n>20);assert(text.words>3,"words not grouped");var spans=text.children;
-for(var k=0;k<n;k++){var ch=m.getCur().text[k];handlers[0]({key:ch,ctrlKey:false,metaKey:false,altKey:false,preventDefault(){}})}
-assert.strictEqual(text.children,spans,"text re-rendered while typing");
-assert(spans.every(x=>x.className==="c done"),"not all chars marked done");
-console.log("ok: "+m.TOTAL+" lessons");
+// run: node test.js  - checks the curriculum engine (no DOM needed)
+var assert = require("assert"), C = require("./core.js");
+
+// every lesson, many random generations: only unlocked keys, long enough, uses its new keys
+C.LESSONS.forEach(function (L) {
+  for (var r = 0; r < 40; r++) {
+    var t = C.genText(L);
+    assert(t.length >= 40, L.id + " too short: " + t);
+    assert(C.within(t, L.allowed), L.id + " uses a locked key: " + t.split("").filter(function (c) { return L.allowed.indexOf(c) < 0; }).join("") + " in " + t);
+    if (L.nw && L.mode !== "caps") assert(L.nw.split("").some(function (c) { return t.indexOf(c) >= 0; }), L.id + " never uses its new keys: " + t);
+    if (L.mode === "caps") assert(/[A-Z]/.test(t), L.id + " has no capitals: " + t);
+  }
+});
+assert.strictEqual(C.LESSONS.length, 41);
+
+// weak-key drill uses only learned keys and includes the weak key
+var L = C.LESSONS[20]; for (var i = 0; i < 20; i++) { var w = C.genText(L, "q"); assert(C.within(w, L.allowed + "Q")); assert(w.indexOf("q") >= 0, "weak: " + w); }
+
+// finger map: every key a lesson can ask for has a finger; shift side is the opposite hand
+C.LESSONS.forEach(function (L) { L.allowed.split("").forEach(function (c) { assert(C.fingerFor(c).f !== undefined, "no finger for " + c); }); });
+assert.deepStrictEqual(C.fingerFor("J"), {f: 4, base: "j", shift: "L"});
+assert.deepStrictEqual(C.fingerFor("A"), {f: 0, base: "a", shift: "R"});
+assert.deepStrictEqual(C.fingerFor("?"), {f: 7, base: "/", shift: "L"});
+assert.deepStrictEqual(C.fingerFor("!"), {f: 0, base: "1", shift: "R"});
+assert.strictEqual(C.fingerFor(" ").f, 8);
+
+// scoring + building: 4 right in a row adds a floor, a mistake drops the top one and resets the streak
+assert.deepStrictEqual(C.score(98, 2, 60000), {acc: 98, wpm: 20, stars: 3});
+assert.strictEqual(C.score(90, 10, 1000).stars, 0);
+assert(!C.passed({minWpm: 30}, {acc: 99, wpm: 20}) && C.passed({minWpm: 0}, {acc: 92, wpm: 1}));
+var m = new C.Model(), ev = [];
+for (var k = 0; k < 8; k++) ev.push(m.correct());
+assert.strictEqual(m.floors, 2); assert.strictEqual(ev.filter(Boolean).length, 2);
+assert.strictEqual(m.error(), "fall"); assert.strictEqual(m.floors, 1);
+m.correct(); m.correct(); m.error(); assert.strictEqual(m.floors, 0); assert.strictEqual(m.error(), "");
+for (k = 0; k < 400; k++) m.correct(); assert.strictEqual(m.floors, C.MAXFLOORS);
+console.log("ok: " + C.LESSONS.length + " lessons");

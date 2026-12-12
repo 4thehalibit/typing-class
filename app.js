@@ -1,0 +1,195 @@
+(function () {
+"use strict";
+var C = window.Core, $ = function (id) { return document.getElementById(id); };
+var COLORS = ["#c084fc", "#f472b6", "#fb923c", "#facc15", "#4cc38a", "#22d3ee", "#60a5fa", "#a78bfa", "#8b919c"];
+var FNAMES = ["Left pinky", "Left ring", "Left middle", "Left index", "Right index", "Right middle", "Right ring", "Right pinky", "Thumbs"];
+var NEXT_SITES = [["Monkeytype", "https://monkeytype.com", "clean, popular speed tests"], ["Keybr", "https://www.keybr.com", "adapts to your weak letters"], ["TypingClub", "https://www.typingclub.com", "more structured lessons"], ["Typing.com", "https://www.typing.com", "free courses and games"], ["10FastFingers", "https://10fastfingers.com", "quick tests and rankings"], ["Nitro Type", "https://www.nitrotype.com", "race other typists"]];
+var ROWS = ["1234567890-=", "qwertyuiop", "asdfghjkl;'", "zxcvbnm,./"], OFFS = [0, 1.5, 1.9, 0];
+
+// ---- progress storage ---------------------------------------------------------
+var prog = (function () { try { return JSON.parse(localStorage.getItem("typingclass2")) || {}; } catch (e) { return {}; } })();
+["stars", "best", "keys", "city"].forEach(function (k) { prog[k] = prog[k] || {}; });
+function save() { try { localStorage.setItem("typingclass2", JSON.stringify(prog)); } catch (e) {} }
+function unlocked(i) { return prog.all || i === 0 || !!prog.stars[i - 1]; }
+
+// ---- views ---------------------------------------------------------------------
+function show(id) { ["menu", "intro", "play"].forEach(function (v) { $(v).classList.toggle("hidden", v !== id); }); window.scrollTo(0, 0); }
+var cur = null, timer = null, view = "menu", pending = null;
+
+function renderMenu() {
+  view = "menu"; cur = null; clearInterval(timer); show("menu");
+  var done = Object.keys(prog.stars).length, best = 0; for (var k in prog.best) best = Math.max(best, prog.best[k]);
+  $("summary").textContent = done + " of " + C.LESSONS.length + " lessons complete" + (best ? " · best " + best + " WPM" : "");
+  var h = "";
+  C.UNITS.forEach(function (u, ui) {
+    h += '<div class="unit"><h2>Unit ' + (ui + 1) + ": " + u.name + "<span>" + u.blurb + '</span></h2><div class="lessons">';
+    C.LESSONS.filter(function (L) { return L.unit === ui; }).forEach(function (L) {
+      var s = prog.stars[L.idx] || 0;
+      h += '<button class="lesson" data-i="' + L.idx + '"' + (unlocked(L.idx) ? "" : " disabled") + "><b>" + L.id + " " + L.title + '</b><span class="stars">' + "★".repeat(s) + "☆".repeat(3 - s) + "</span></button>";
+    });
+    h += "</div></div>";
+  });
+  $("units").innerHTML = h;
+  drawCity();
+  var g = $("grad"), gradIdx = C.LESSONS.length - 1;
+  g.classList.toggle("hidden", !prog.stars[gradIdx]);
+  if (prog.stars[gradIdx]) g.innerHTML = graduationHtml();
+  var w = weakKeys(); $("weaknote").textContent = w ? " Your trouble keys: " + w.split("").join(" ") : " Keep practicing and I will track the keys you miss.";
+}
+function graduationHtml() {
+  return "<h2>🎓 You graduated!</h2><p>You can type with all ten fingers. Now go test your skills out in the wild. These sites are great for building speed:</p><div class='links'>" +
+    NEXT_SITES.map(function (s) { return '<a href="' + s[1] + '" target="_blank" rel="noopener">' + s[0] + "</a> <span class='dim'>" + s[2] + "</span><br>"; }).join("") + "</div>";
+}
+function drawCity() {
+  var svg = $("city"), h = '<rect x="0" y="92" width="656" height="4" fill="#3a4152"/>', n = 0;
+  C.LESSONS.forEach(function (L) {
+    var f = prog.city[L.idx]; if (!f) return; n++;
+    var ht = 8 + f * 3, x = 6 + L.idx * 15.8, hue = (L.idx * 47) % 360;
+    h += '<rect x="' + x + '" y="' + (92 - ht) + '" width="12" height="' + ht + '" fill="hsl(' + hue + ',40%,42%)"/>';
+    for (var y = 92 - ht + 4; y < 88; y += 7) h += '<rect x="' + (x + 2) + '" y="' + y + '" width="3" height="3" fill="#ffd86b" opacity=".8"/><rect x="' + (x + 7) + '" y="' + y + '" width="3" height="3" fill="#9fc3ff" opacity=".7"/>';
+  });
+  svg.innerHTML = h;
+  $("citycap").textContent = n ? "Your city: every lesson you finish adds a building, as tall as you built it." : "Your city is empty. Finish a lesson to build your first building.";
+}
+
+// ---- keyboard ------------------------------------------------------------------
+function bases(chars) { var o = {}, sh = {}; chars.split("").forEach(function (c) { if (c === " ") { o[" "] = 1; return; } var b = C.baseOf(c); o[b.base] = 1; if (b.shift) sh[C.fingerFor(c).shift] = 1; }); return {k: o, s: sh}; }
+function drawKb(el, lesson) {
+  var al = bases(lesson.allowed), nw = bases(lesson.nw), h = '<div class="kb">';
+  function key(c, extra) { var f = C.fingerFor(c).f, cls = "key" + (extra || ""); if (!al.k[c]) cls += " dim"; if (nw.k[c]) cls += " new"; return '<div class="' + cls + '" data-k="' + c + '" style="--f:' + COLORS[f] + '">' + c.toUpperCase() + "</div>"; }
+  function shiftKey(side) { var cls = "key wide" + (al.s[side] ? "" : " dim") + (nw.s[side] ? " new" : ""); return '<div class="' + cls + '" data-k="shift' + side + '" style="--f:' + COLORS[side === "L" ? 0 : 7] + '">shift</div>'; }
+  ROWS.forEach(function (r, ri) {
+    h += '<div class="row" style="margin-left:' + (ri === 3 ? 0 : OFFS[ri] * 3.25) + 'em">' + (ri === 3 ? shiftKey("L") : "");
+    r.split("").forEach(function (c) { h += key(c, c === "f" || c === "j" ? " bump" : ""); });
+    h += (ri === 3 ? shiftKey("R") : "") + "</div>";
+  });
+  h += '<div class="row" style="margin-left:9em"><div class="key space" data-k=" " style="--f:' + COLORS[8] + '">space</div></div></div>';
+  el.innerHTML = h;
+}
+function hint(ch) {
+  document.querySelectorAll("#kb .key.next").forEach(function (k) { k.classList.remove("next"); });
+  var f = C.fingerFor(ch), ids = [f.base]; if (f.shift) ids.push("shift" + f.shift);
+  ids.forEach(function (id) { var k = document.querySelector('#kb .key[data-k="' + id + '"]'); if (k) k.classList.add("next"); });
+}
+function legend() { return FNAMES.map(function (n, i) { return "<span><i style='background:" + COLORS[i] + "'></i>" + n + "</span>"; }).join(""); }
+
+// ---- intro ---------------------------------------------------------------------
+function openLesson(L, weakStr) {
+  pending = {L: L, weak: weakStr || ""}; view = "intro"; show("intro");
+  $("itl").textContent = L.id + " " + L.title;
+  $("iunit").textContent = L.unit != null ? "Unit " + (L.unit + 1) + ": " + C.UNITS[L.unit].name : "Practice";
+  $("itip").textContent = L.tip;
+  $("ichips").innerHTML = weakStr ? weakStr.split("").map(function (c) { return "<span>" + c + "</span>"; }).join("") : L.nw ? L.nw.split("").map(function (c) { return "<span>" + c + "</span>"; }).join("") : "";
+  drawKb($("ikb"), L); $("ilegend").innerHTML = legend();
+}
+$("istart").onclick = function () { startPlay(pending.L, pending.weak); };
+$("iback").onclick = renderMenu;
+
+// ---- play ------------------------------------------------------------------------
+function esc(c) { return c === "<" ? "&lt;" : c === "&" ? "&amp;" : c; }
+function startPlay(L, weak) {
+  var text = C.genText(L, weak || null);
+  cur = {L: L, text: text, pos: 0, correct: 0, errors: 0, t0: 0, err: false, model: new C.Model(), pieces: [], miss: {}, hit: {}, weak: !!weak, limit: L.mode === "timed" ? 60000 : 0, over: false};
+  view = "play"; show("play"); clearInterval(timer);
+  $("title").textContent = L.id + " " + L.title; $("tip").textContent = L.tip; $("result").classList.add("hidden");
+  $("pl").innerHTML = cur.limit ? "Time left <b id='prog'>60</b>s" : "Progress <b id='prog'>0</b>%";
+  $("text").innerHTML = (text.match(/\S+\s?/g) || []).map(function (w) { return '<span class="w">' + w.split("").map(function (c) { return '<span class="c">' + esc(c) + "</span>"; }).join("") + "</span>"; }).join("");
+  cur.sp = $("text").querySelectorAll(".c");
+  drawKb($("kb"), L);
+  $("scap").textContent = "Type " + 4 + " keys in a row to add a floor. A mistake knocks the top floor off!";
+  drawScene(); paint();
+}
+function drawScene() { $("scene").innerHTML = '<rect x="0" y="240" width="240" height="20" fill="#3d4a33"/><g id="floors"></g><g id="roof"></g>'; }
+function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function pieceHtml(i, idx) {
+  var r = rng(idx * 131 + i), W = 100 + (idx * 37) % 40, x = (240 - W) / 2, y = 240 - (i + 1) * 9, hue = (idx * 47) % 360;
+  var h = '<rect x="' + x + '" y="' + y + '" width="' + W + '" height="8.5" fill="hsl(' + hue + ",40%," + (38 + (i % 2) * 5) + '%)"/>';
+  for (var j = 0; j < Math.floor((W - 14) / 18); j++) h += '<rect x="' + (x + 9 + j * 18) + '" y="' + (y + 2) + '" width="9" height="4.5" fill="' + (r() < .5 ? "#ffd86b" : "#9fc3ff") + '" opacity=".9"/>';
+  return h;
+}
+function addPiece() {
+  var i = cur.model.floors - 1, g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  g.setAttribute("class", "piece"); g.innerHTML = pieceHtml(i, cur.L.idx >= 0 ? cur.L.idx : 7); $("floors").appendChild(g); cur.pieces.push(g);
+}
+function dropPiece() {
+  var g = cur.pieces.pop(); if (!g) return;
+  g.style.setProperty("--dx", (Math.random() * 80 - 40) + "px"); g.style.setProperty("--rot", (Math.random() * 60 - 30) + "deg");
+  g.setAttribute("class", "piece fall"); setTimeout(function () { g.remove(); }, 800);
+}
+function paint() {
+  var sp = cur.sp, p = cur.pos;
+  if (p > 0) sp[p - 1].className = "c done";
+  if (sp[p]) { sp[p].className = "c cur" + (cur.err ? " err" : ""); hint(cur.text[p]); }
+  var ms = cur.t0 ? Date.now() - cur.t0 : 0, sc = C.score(cur.correct, cur.errors, ms);
+  $("wpm").textContent = sc.wpm; $("acc").textContent = sc.acc;
+  $("prog").textContent = cur.limit ? Math.max(0, Math.ceil((cur.limit - ms) / 1000)) : Math.round(100 * p / cur.text.length);
+  $("scap").textContent = "Floors: " + cur.model.floors + " · 4 correct keys in a row adds one. A mistake knocks one off!";
+}
+document.addEventListener("keydown", function (e) {
+  if (view === "intro" && e.key === "Enter") { e.preventDefault(); $("istart").click(); return; }
+  if (view !== "play" || !cur || cur.over || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+  e.preventDefault();
+  if (!cur.t0) { cur.t0 = Date.now(); if (cur.limit) timer = setInterval(function () { paint(); if (Date.now() - cur.t0 >= cur.limit) finish(); }, 250); }
+  var want = cur.text[cur.pos];
+  if (e.key === want) {
+    cur.pos++; cur.correct++; cur.err = false; cur.hit[want] = (cur.hit[want] || 0) + 1;
+    if (cur.model.correct() === "add") addPiece();
+  } else {
+    cur.errors++; cur.err = true; cur.miss[want] = (cur.miss[want] || 0) + 1;
+    if (cur.model.error() === "fall") dropPiece();
+    var t = $("text"); t.classList.remove("shake"); void t.offsetWidth; t.classList.add("shake");
+  }
+  paint();
+  if (cur.pos >= cur.text.length) finish();
+});
+
+// ---- finish ----------------------------------------------------------------------
+function weakKeys() {
+  var arr = Object.keys(prog.keys).map(function (c) { var s = prog.keys[c], n = s[0] + s[1]; return {c: c, r: s[1] / Math.max(n, 1), m: s[1], n: n}; })
+    .filter(function (o) { return o.m >= 3 && o.r >= .08 && o.c !== " "; }).sort(function (a, b) { return b.r - a.r; });
+  return arr.slice(0, 4).map(function (o) { return o.c; }).join("");
+}
+function finish() {
+  if (cur.over) return; cur.over = true; clearInterval(timer);
+  var L = cur.L, ms = cur.limit ? Math.min(cur.limit, Date.now() - cur.t0) : Date.now() - cur.t0, sc = C.score(cur.correct, cur.errors, ms), ok = C.passed(L, sc);
+  Object.keys(cur.hit).forEach(function (c) { var s = prog.keys[c] = prog.keys[c] || [0, 0]; s[0] += cur.hit[c]; });
+  Object.keys(cur.miss).forEach(function (c) { var s = prog.keys[c] = prog.keys[c] || [0, 0]; s[1] += cur.miss[c]; });
+  var rec = "";
+  if (!cur.weak) {
+    if (ok) { prog.stars[L.idx] = Math.max(prog.stars[L.idx] || 0, sc.stars); }
+    prog.city[L.idx] = Math.max(prog.city[L.idx] || 0, cur.model.floors);
+    if (ok && sc.wpm > (prog.best[L.idx] || 0)) { prog.best[L.idx] = sc.wpm; }
+  }
+  save();
+  if (ok) { // roof on a finished building
+    var W = 100 + ((L.idx >= 0 ? L.idx : 7) * 37) % 40, x0 = (240 - W) / 2, y0 = 240 - cur.model.floors * 9;
+    $("roof").innerHTML = '<polygon points="' + x0 + "," + y0 + " 120," + (y0 - 22) + " " + (x0 + W) + "," + y0 + '" fill="#8a3b3b"/>';
+  }
+  var missed = Object.keys(cur.miss).sort(function (a, b) { return cur.miss[b] - cur.miss[a]; }).slice(0, 5);
+  var why = ok ? "Lesson complete!" : sc.acc < 92 ? "Not quite. Aim for 92% accuracy and try again." : "Great accuracy! Now aim for " + L.minWpm + " WPM.";
+  var next = !cur.weak && ok && L.idx + 1 < C.LESSONS.length;
+  $("result").innerHTML = "<b>" + why + '</b> <span class="stars">' + "★".repeat(ok ? sc.stars : 0) + "☆".repeat(3 - (ok ? sc.stars : 0)) + "</span><br>" + sc.wpm + " WPM &middot; " + sc.acc + "% accuracy &middot; " + cur.model.floors + " floors" +
+    (missed.length ? "<br><span class='dim'>Keys to watch: " + missed.map(function (c) { return c === " " ? "space" : c; }).join(" ") + "</span>" : "") + "<br><br>" +
+    '<button class="btn" id="again">Try again</button>' + (next ? '<button class="btn" id="nxt">Next lesson</button>' : "") + '<button class="btn ghost" id="tomenu">All lessons</button>' +
+    (ok && L.idx === C.LESSONS.length - 1 ? "<br><br>" + graduationHtml() : "");
+  $("result").classList.remove("hidden");
+  $("again").onclick = function () { startPlay(L, cur.weak ? weakKeys() : null); };
+  if ($("nxt")) $("nxt").onclick = function () { openLesson(C.LESSONS[L.idx + 1]); };
+  $("tomenu").onclick = renderMenu;
+  $("result").scrollIntoView({behavior: "smooth", block: "nearest"});
+}
+
+// ---- wiring ----------------------------------------------------------------------
+$("units").onclick = function (e) { var b = e.target.closest(".lesson"); if (b && !b.disabled) openLesson(C.LESSONS[+b.dataset.i]); };
+$("back").onclick = renderMenu;
+$("weak").onclick = function () {
+  var w = weakKeys(); if (!w) { $("weaknote").textContent = " Nothing to practice yet. Finish a few lessons first."; return; }
+  var last = 0; C.LESSONS.forEach(function (L) { if (unlocked(L.idx)) last = L.idx; });
+  var base = C.LESSONS[last];
+  openLesson({idx: -1, unit: null, id: "Weak keys", title: "practice", nw: "", tip: "Extra practice on the keys you miss most.", mode: "weak", minWpm: 0, allowed: base.allowed}, w);
+};
+$("unlock").onclick = function (e) { e.preventDefault(); prog.all = true; save(); renderMenu(); };
+$("reset").onclick = function (e) { e.preventDefault(); if (confirm("Reset all progress?")) { prog = {stars: {}, best: {}, keys: {}, city: {}}; save(); renderMenu(); } };
+renderMenu();
+if (typeof window !== "undefined") window.__app = {start: function (i) { openLesson(C.LESSONS[i]); }, getCur: function () { return cur; }};
+})();
