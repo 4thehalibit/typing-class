@@ -183,6 +183,16 @@ function Model() { this.floors = 0; this.streak = 0; }
 Model.prototype.correct = function () { if (++this.streak >= STREAK && this.floors < MAXFLOORS) { this.floors++; this.streak = 0; return "add"; } return ""; };
 Model.prototype.error = function () { this.streak = 0; if (this.floors > 0) { this.floors--; return "fall"; } return ""; };
 
-var api = {WORDS: WORDS, UNITS: UNITS, LESSONS: LESSONS, genText: genText, fingerFor: fingerFor, baseOf: baseOf, score: score, passed: passed, Model: Model, MAXFLOORS: MAXFLOORS, within: within, SENT: SENT};
+function dayKey(t) { var d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+function summary(hist, now) {
+  var days = {}, s = {sessions: hist.length, totalMs: 0, keys: 0, best: 0, avgWpm: 0, avgAcc: 0, streak: 0};
+  hist.forEach(function (h) { days[dayKey(h.t)] = 1; s.totalMs += h.ms; s.keys += h.n; if (h.w > s.best) s.best = h.w; });
+  var rec = hist.slice(-10); if (rec.length) { s.avgWpm = Math.round(rec.reduce(function (a, h) { return a + h.w; }, 0) / rec.length); s.avgAcc = Math.round(rec.reduce(function (a, h) { return a + h.a; }, 0) / rec.length); }
+  var d = new Date(now); if (!days[dayKey(d)]) d.setDate(d.getDate() - 1);
+  while (days[dayKey(d)]) { s.streak++; d.setDate(d.getDate() - 1); }
+  return s;
+}
+
+var api = {summary: summary, WORDS: WORDS, UNITS: UNITS, LESSONS: LESSONS, genText: genText, fingerFor: fingerFor, baseOf: baseOf, score: score, passed: passed, Model: Model, MAXFLOORS: MAXFLOORS, within: within, SENT: SENT};
 if (typeof module !== "undefined") module.exports = api; else root.Core = api;
 })(this);

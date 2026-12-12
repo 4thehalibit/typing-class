@@ -34,4 +34,11 @@ assert.strictEqual(m.floors, 2); assert.strictEqual(ev.filter(Boolean).length, 2
 assert.strictEqual(m.error(), "fall"); assert.strictEqual(m.floors, 1);
 m.correct(); m.correct(); m.error(); assert.strictEqual(m.floors, 0); assert.strictEqual(m.error(), "");
 for (k = 0; k < 400; k++) m.correct(); assert.strictEqual(m.floors, C.MAXFLOORS);
+// stats summary: streak counts consecutive days ending today (or yesterday), averages use the last 10
+var DAY = 86400000, now = Date.now(), H = function (d, w, a) { return {t: now - d * DAY, i: 0, w: w, a: a, n: 100, ms: 60000}; };
+var st = C.summary([H(3, 10, 90), H(2, 12, 92), H(1, 20, 96), H(0, 30, 98)], now);
+assert.strictEqual(st.streak, 4); assert.strictEqual(st.best, 30); assert.strictEqual(st.keys, 400); assert.strictEqual(st.totalMs, 240000);
+assert.strictEqual(C.summary([H(1, 10, 90), H(2, 10, 90)], now).streak, 2, "yesterday still counts");
+assert.strictEqual(C.summary([H(5, 10, 90), H(0, 10, 90)], now).streak, 1, "a gap breaks the streak");
+assert.strictEqual(C.summary([], now).streak, 0);
 console.log("ok: " + C.LESSONS.length + " lessons");

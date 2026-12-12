@@ -8,7 +8,7 @@
 </head>
 <body>
 <main>
-  <div class="top"><h1>Typing Class</h1><span class="dim" id="summary"></span></div>
+  <div class="top"><h1>Typing Class</h1><span><span class="dim" id="summary"></span> <button class="btn sm" id="statsbtn">Stats</button></span></div>
 
   <section id="menu">
     <div class="card"><svg id="city" viewBox="0 0 656 96" preserveAspectRatio="xMinYMax meet"></svg>
@@ -20,6 +20,15 @@
     <div class="card"><button class="btn sm" id="weak">Practice my weak keys</button>
       <span class="dim" id="weaknote"></span>
       <p class="dim" style="margin:10px 0 0"><a href="#" id="unlock">Unlock all lessons</a> &middot; <a href="#" id="reset">Reset progress</a></p></div>
+  </section>
+
+  <section id="stats" class="hidden">
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Your stats</h2><button class="btn ghost sm" id="sback">Lessons</button></div>
+      <div class="tiles" id="tiles"></div></div>
+    <div class="card"><h2>Speed (WPM)</h2><svg id="chartW" class="chart" viewBox="0 0 600 130"></svg></div>
+    <div class="card"><h2>Accuracy (%)</h2><svg id="chartA" class="chart" viewBox="0 0 600 130"></svg></div>
+    <div class="card"><h2>Your keys</h2><p class="dim" style="margin:0">Green keys are solid. Red keys are the ones you miss most. Gray keys have no data yet.</p>
+      <div class="kbwrap" id="heat"></div><p class="cap" id="heatnote"></p></div>
   </section>
 
   <section id="intro" class="hidden">

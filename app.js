@@ -8,12 +8,12 @@ var ROWS = ["1234567890-=", "qwertyuiop", "asdfghjkl;'", "zxcvbnm,./"], OFFS = [
 
 // ---- progress storage ---------------------------------------------------------
 var prog = (function () { try { return JSON.parse(localStorage.getItem("typingclass2")) || {}; } catch (e) { return {}; } })();
-["stars", "best", "keys", "city"].forEach(function (k) { prog[k] = prog[k] || {}; });
+["stars", "best", "keys", "city"].forEach(function (k) { prog[k] = prog[k] || {}; }); prog.hist = prog.hist || [];
 function save() { try { localStorage.setItem("typingclass2", JSON.stringify(prog)); } catch (e) {} }
 function unlocked(i) { return prog.all || i === 0 || !!prog.stars[i - 1]; }
 
 // ---- views ---------------------------------------------------------------------
-function show(id) { ["menu", "intro", "play"].forEach(function (v) { $(v).classList.toggle("hidden", v !== id); }); window.scrollTo(0, 0); }
+function show(id) { ["menu", "stats", "intro", "play"].forEach(function (v) { $(v).classList.toggle("hidden", v !== id); }); window.scrollTo(0, 0); }
 var cur = null, timer = null, view = "menu", pending = null;
 
 function renderMenu() {
@@ -161,6 +161,7 @@ function finish() {
     prog.city[L.idx] = Math.max(prog.city[L.idx] || 0, cur.model.floors);
     if (ok && sc.wpm > (prog.best[L.idx] || 0)) { prog.best[L.idx] = sc.wpm; }
   }
+  if (!cur.weak || cur.correct + cur.errors > 0) { prog.hist.push({t: Date.now(), i: L.idx, w: sc.wpm, a: sc.acc, n: cur.correct + cur.errors, ms: ms}); if (prog.hist.length > 300) prog.hist.shift(); }
   save();
   if (ok) { // roof on a finished building
     var W = 100 + ((L.idx >= 0 ? L.idx : 7) * 37) % 40, x0 = (240 - W) / 2, y0 = 240 - cur.model.floors * 9;
@@ -183,6 +184,41 @@ function finish() {
 // ---- wiring ----------------------------------------------------------------------
 $("units").onclick = function (e) { var b = e.target.closest(".lesson"); if (b && !b.disabled) openLesson(C.LESSONS[+b.dataset.i]); };
 $("back").onclick = renderMenu;
+$("statsbtn").onclick = renderStats; $("sback").onclick = renderMenu;
+function lineChart(svg, vals, lo, hi, color) {
+  var W = 600, H = 130, p = 28, n = vals.length, h = '<line x1="' + p + '" y1="' + (H - 20) + '" x2="' + W + '" y2="' + (H - 20) + '" stroke="#3a4152"/><text x="2" y="14">' + hi + '</text><text x="2" y="' + (H - 22) + '">' + lo + "</text>";
+  if (n < 2) { svg.innerHTML = h + '<text x="' + p + '" y="60">Finish a couple of lessons to see your progress here.</text>'; return; }
+  var pts = vals.map(function (v, i) { return [p + i * (W - p - 8) / (n - 1), 10 + (H - 30) * (1 - (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo))]; });
+  h += '<polyline fill="none" stroke="' + color + '" stroke-width="2.5" points="' + pts.map(function (q) { return q.join(","); }).join(" ") + '"/>';
+  pts.forEach(function (q) { h += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="2.5" fill="' + color + '"/>'; });
+  svg.innerHTML = h + '<text x="' + (W - 60) + '" y="' + (H - 6) + '">last ' + n + " tries</text>";
+}
+function heatKb(el) {
+  var rate = {}; Object.keys(prog.keys).forEach(function (c) { var b = C.baseOf(c).base, s = prog.keys[c], r = rate[b] = rate[b] || [0, 0]; r[0] += s[0]; r[1] += s[1]; });
+  var h = '<div class="kb">';
+  ROWS.forEach(function (r, ri) {
+    h += '<div class="row" style="margin-left:' + (ri === 3 ? 0 : OFFS[ri] * 3.25) + 'em">' + (ri === 3 ? '<div class="key wide dim" style="--f:#8b919c">shift</div>' : "");
+    r.split("").forEach(function (c) {
+      var s = rate[c], n = s ? s[0] + s[1] : 0, bg = "", tip = "no data yet";
+      if (n >= 3) { var miss = s[1] / n, t = Math.min(1, miss / .2); bg = "background:hsl(" + Math.round(130 - 130 * t) + ",60%,55%);"; tip = Math.round(100 - miss * 100) + "% right (" + n + " presses)"; }
+      h += '<div class="key heat' + (bg ? "" : " dim") + '" style="--f:#8b919c;' + bg + '" title="' + tip + '">' + c.toUpperCase() + "</div>";
+    });
+    h += (ri === 3 ? '<div class="key wide dim" style="--f:#8b919c">shift</div>' : "") + "</div>";
+  });
+  el.innerHTML = h + "</div>";
+}
+function renderStats() {
+  view = "stats"; show("stats");
+  var s = C.summary(prog.hist, Date.now()), mins = Math.round(s.totalMs / 60000), done = Object.keys(prog.stars).length;
+  var tiles = [[done + "/" + C.LESSONS.length, "lessons complete"], [s.best || "-", "best WPM"], [s.avgWpm || "-", "average WPM (last 10)"], [s.avgAcc ? s.avgAcc + "%" : "-", "average accuracy (last 10)"],
+    [mins + " min", "time practiced"], [s.keys, "keys typed"], [s.streak + " day" + (s.streak === 1 ? "" : "s"), "practice streak"], [Object.keys(prog.city).length, "buildings in your city"]];
+  $("tiles").innerHTML = tiles.map(function (t) { return '<div class="tile"><b>' + t[0] + "</b><span>" + t[1] + "</span></div>"; }).join("");
+  var last = prog.hist.slice(-40), mx = Math.max(20, Math.ceil(Math.max.apply(null, last.map(function (h) { return h.w; }).concat([0])) / 10) * 10);
+  lineChart($("chartW"), last.map(function (h) { return h.w; }), 0, mx, "#6aa9ff");
+  lineChart($("chartA"), last.map(function (h) { return h.a; }), 70, 100, "#4cc38a");
+  heatKb($("heat"));
+  var w = weakKeys(); $("heatnote").textContent = w ? "Keys to practice: " + w.split("").join(" ") + ". Use the weak keys button on the lessons page." : "No trouble keys yet. Nice.";
+}
 $("weak").onclick = function () {
   var w = weakKeys(); if (!w) { $("weaknote").textContent = " Nothing to practice yet. Finish a few lessons first."; return; }
   var last = 0; C.LESSONS.forEach(function (L) { if (unlocked(L.idx)) last = L.idx; });
@@ -190,7 +226,7 @@ $("weak").onclick = function () {
   openLesson({idx: -1, unit: null, id: "Weak keys", title: "practice", nw: "", tip: "Extra practice on the keys you miss most.", mode: "weak", minWpm: 0, allowed: base.allowed}, w);
 };
 $("unlock").onclick = function (e) { e.preventDefault(); prog.all = true; save(); renderMenu(); };
-$("reset").onclick = function (e) { e.preventDefault(); if (confirm("Reset all progress?")) { prog = {stars: {}, best: {}, keys: {}, city: {}}; save(); renderMenu(); } };
+$("reset").onclick = function (e) { e.preventDefault(); if (confirm("Reset all progress?")) { prog = {stars: {}, best: {}, keys: {}, city: {}, hist: []}; save(); renderMenu(); } };
 renderMenu();
 if (typeof window !== "undefined") window.__app = {start: function (i) { openLesson(C.LESSONS[i]); }, getCur: function () { return cur; }};
 })();

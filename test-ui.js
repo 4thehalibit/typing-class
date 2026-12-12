@@ -33,6 +33,11 @@ JSDOM.fromFile(path,{runScripts:"dangerously",resources:"usable",pretendToBeVisu
   assert(!$("grad")||true); d.querySelector("#tomenu").click();
   assert(!$("grad").classList.contains("hidden"),"graduation panel should show"); assert(/monkeytype/i.test($("grad").innerHTML));
   assert.deepStrictEqual(errs,[],errs.join("|"));
+  d.querySelector("#statsbtn").click(); assert(!$("stats").classList.contains("hidden"));
+  assert.strictEqual(d.querySelectorAll("#tiles .tile").length,8); assert(d.querySelectorAll("#heat .key.heat").length>=30);
+  assert(d.querySelectorAll("#heat .key.heat:not(.dim)").length>10,"heat map has data"); assert($("chartW").innerHTML.includes("polyline"),"wpm chart");
+  assert(/lessons complete/.test($("tiles").textContent)); $("sback").click(); assert(!$("menu").classList.contains("hidden"));
+  assert.deepStrictEqual(errs,[],errs.join("|"));
   console.log("e2e ok: 41 lessons typed through, unlocks, falling pieces, graduation links");
   w.close();
  },300));
