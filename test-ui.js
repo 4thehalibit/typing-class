@@ -1,5 +1,5 @@
 // run: npm i jsdom@22 && node test-ui.js  - types every lesson through the real page in a fake browser
-const {JSDOM}=require("jsdom"),assert=require("assert"),path="/c/Development/typing-class/index.html".replace(/^\/c\//,"C:/");
+const {JSDOM}=require("jsdom"),assert=require("assert"),path=require("path").join(__dirname,"index.html");
 JSDOM.fromFile(path,{runScripts:"dangerously",resources:"usable",pretendToBeVisual:true}).then(dom=>{
  const w=dom.window,d=w.document;w.scrollTo=()=>{};w.Element.prototype.scrollIntoView=()=>{};
  const errs=[];w.addEventListener("error",e=>errs.push(e.message));
