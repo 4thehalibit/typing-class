@@ -32,8 +32,9 @@ function renderMenu() {
   $("units").innerHTML = h;
   drawCity();
   var g = $("grad"), gradIdx = C.LESSONS.length - 1;
-  g.classList.toggle("hidden", !prog.stars[gradIdx]);
-  if (prog.stars[gradIdx]) g.innerHTML = graduationHtml();
+  var showGrad = prog.stars[gradIdx] || location.hash === "#graduation"; // the hash lets anyone preview it
+  g.classList.toggle("hidden", !showGrad);
+  if (showGrad) g.innerHTML = graduationHtml();
   var w = weakKeys(); $("weaknote").textContent = w ? " Your trouble keys: " + w.split("").join(" ") : " Keep practicing and I will track the keys you miss.";
 }
 function graduationHtml() {
