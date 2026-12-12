@@ -15,7 +15,7 @@ h1{font-size:1.4rem;margin:0 0 4px}.sub{color:var(--dim);margin:0 0 20px}
 .lesson{background:var(--panel);border:2px solid transparent;border-radius:10px;padding:12px;cursor:pointer;color:inherit;text-align:left;font:inherit}
 .lesson:hover:not(:disabled){border-color:var(--accent)}.lesson:disabled{opacity:.4;cursor:not-allowed}
 .lesson b{display:block}.lesson small{color:var(--dim)}.stars{color:#f5b942;letter-spacing:2px}
-#text{font:1.45rem/2.2rem ui-monospace,Consolas,monospace;white-space:pre-wrap;min-height:7rem}
+#text{font:1.45rem/2.2rem ui-monospace,Consolas,monospace;min-height:7rem}.w{white-space:nowrap}.c{display:inline-block;width:1ch;text-align:center;white-space:pre}
 .done{color:var(--ok)}.c.cur{outline:2px solid var(--accent);outline-offset:-1px}.cur{background:var(--accent);color:#000;border-radius:3px}.cur.err{background:var(--bad);color:#fff}
 .stats{display:flex;gap:24px;color:var(--dim);margin-top:8px}.stats b{color:var(--text)}
 #kb{display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:10px;user-select:none}
@@ -138,7 +138,9 @@ function start(i){
   build();paint();
 }
 function esc(c){return c==="<"?"&lt;":c==="&"?"&amp;":c}
-function build(){$("text").innerHTML=cur.text.split("").map(function(c){return '<span class="c">'+esc(c)+"</span>"}).join("");cur.sp=$("text").children}
+function build(){ // each char is a fixed 1ch box; a word plus its trailing space is one unbreakable unit
+  $("text").innerHTML=(cur.text.match(/\S+\s?/g)||[]).map(function(w){return '<span class="w">'+w.split("").map(function(c){return '<span class="c">'+esc(c)+"</span>"}).join("")+"</span>"}).join("");
+  cur.sp=$("text").querySelectorAll(".c")}
 function paint(){
   var sp=cur.sp,p=cur.pos;
   if(p>0)sp[p-1].className="c done";
