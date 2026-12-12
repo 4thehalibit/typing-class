@@ -26,9 +26,10 @@ function lookChanged() { look = C.sanitizeSettings({theme: $("theme").value, siz
 applyLook();
 
 // ---- views ---------------------------------------------------------------------
-var booted = false, HEAD = {menu: "h1", stats: "stl", intro: "itl", play: "text"};
+var booted = false, HEAD = {menu: "h1", stats: "stl", settings: "setl", intro: "itl", play: "text"}, NAVOF = {menu: "navlessons", intro: "navlessons", play: "navlessons", stats: "statsbtn", settings: "navsettings"};
 function show(id) {
-  ["menu", "stats", "intro", "play"].forEach(function (v) { $(v).classList.toggle("hidden", v !== id); }); window.scrollTo(0, 0);
+  ["menu", "stats", "settings", "intro", "play"].forEach(function (v) { $(v).classList.toggle("hidden", v !== id); }); window.scrollTo(0, 0);
+  Object.keys(NAVOF).forEach(function (v) { var b = $(NAVOF[v]); if (v === id) b.setAttribute("aria-current", "page"); }); ["navlessons", "statsbtn", "navsettings"].forEach(function (b) { if (b !== NAVOF[id]) $(b).removeAttribute("aria-current"); });
   var h = HEAD[id] === "h1" ? document.querySelector("h1") : $(HEAD[id]); if (booted && h) h.focus({preventScroll: true}); // keyboard and screen reader users land at the top of the new view
 }
 var cur = null, timer = null, idleTimer = null, view = "menu", pending = null, caps = false;
@@ -245,7 +246,17 @@ function finish() {
 // ---- wiring ----------------------------------------------------------------------
 $("units").onclick = function (e) { var b = e.target.closest(".lesson"); if (b && !b.disabled) openLesson(C.LESSONS[+b.dataset.i]); };
 $("back").onclick = renderMenu;
-$("statsbtn").onclick = renderStats; $("sback").onclick = renderMenu;
+$("sback").onclick = renderMenu;
+function renderSettings() {
+  view = "settings"; cur = null; clearInterval(timer); clearTimeout(idleTimer); show("settings");
+  $("sites").innerHTML = NEXT_SITES.map(function (s) { return '<li><a href="' + s[1] + '" target="_blank" rel="noopener">' + s[0] + "</a> <span class='dim'>" + s[2] + "</span></li>"; }).join("");
+}
+// the navigation bar works from every page, including mid-lesson (like Escape, it leaves the lesson)
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-go]"); if (!b) return; e.preventDefault();
+  var go = b.getAttribute("data-go"); clearInterval(timer); clearTimeout(idleTimer); if (cur) cur.over = true;
+  if (go === "stats") renderStats(); else if (go === "settings") renderSettings(); else if (go === "weak") { renderMenu(); $("weak").onclick(); } else renderMenu();
+});
 function lineChart(svg, vals, lo, hi, color) {
   var W = 600, H = 130, p = 28, n = vals.length, h = '<line x1="' + p + '" y1="' + (H - 20) + '" x2="' + W + '" y2="' + (H - 20) + '" /><text x="2" y="14">' + hi + '</text><text x="2" y="' + (H - 22) + '">' + lo + "</text>";
   if (n < 2) { svg.innerHTML = h + '<text x="' + p + '" y="60">Finish a couple of lessons to see your progress here.</text>'; return; }

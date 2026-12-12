@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Typing Class</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <main>
-  <div class="top"><h1 tabindex="-1">Typing Class</h1><span><span class="dim" id="summary"></span> <button class="btn sm" id="statsbtn">Stats</button></span></div>
+  <header class="nav"><h1 tabindex="-1"><a href="#" data-go="menu">Typing Class</a></h1>
+    <nav aria-label="Main"><button type="button" id="navlessons" data-go="menu">Lessons</button><button type="button" id="navpractice" data-go="weak">Practice</button><button type="button" id="statsbtn" data-go="stats">Stats</button><button type="button" id="navsettings" data-go="settings">Settings</button></nav>
+    <span class="dim" id="summary"></span></header>
 
   <p id="storenote" class="notice hidden" role="status"></p>
   <p id="nokb" class="notice hidden" role="status">Typing Class needs a physical keyboard. You can look around here, but to practice please open it on a laptop or desktop, or attach a keyboard.</p>
@@ -26,14 +28,22 @@
       <p>Sit up straight with your feet flat on the floor. Keep your wrists relaxed and floating, not resting on the desk. Put your fingers on the home row: left hand on A S D F, right hand on J K L ; and your thumbs on the space bar. Feel the little bumps on F and J. After every key, return to home. Look at the screen, never at your hands. Go slowly. Accuracy first, speed comes by itself. This course is designed for the standard US QWERTY keyboard.</p></details></div>
     <div id="grad" class="card grad hidden"></div>
     <div id="units"></div>
-    <div class="card"><details id="look"><summary>Look and feel</summary>
+    <div class="card"><button class="btn sm" id="weak">Practice my weak keys</button> <span class="dim" id="weaknote"></span></div>
+  </section>
+
+  <section id="settings" class="hidden">
+    <div class="card"><h2 id="setl" tabindex="-1">Settings</h2>
+      <h3>Appearance</h3>
       <p><label>Theme <select id="theme"><option value="auto">Auto (match my computer)</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option><option value="comfort">Comfort (easy reading)</option></select></label>
       <label>Text size <select id="size"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></label>
-      <label><input type="checkbox" id="motion"> Reduce motion</label></p></details></div>
-    <div class="card"><button class="btn sm" id="weak">Practice my weak keys</button>
-      <span class="dim" id="weaknote"></span>
-      <details id="settings" style="margin-top:12px"><summary>Settings</summary>
-        <p><a href="#" id="unlock">Unlock all lessons</a> (open every lesson now, your stars are kept)<br><a href="#" id="reset">Reset progress</a> (erase all stars, stats and your city)</p></details></div>
+      <label><input type="checkbox" id="motion"> Reduce motion</label></p></div>
+    <div class="card"><h3>Your progress</h3>
+      <p><a href="#" id="unlock">Unlock all lessons</a> (open every lesson now, your stars are kept)<br><a href="#" id="reset">Reset progress</a> (erase all stars, stats and your city)</p>
+      <p class="dim">Your progress is saved in this browser only. There are no accounts and nothing is sent anywhere.</p></div>
+    <div class="card"><h3>Help</h3>
+      <p>Typing Class is made for the standard <b>US QWERTY</b> keyboard and needs a physical keyboard.</p>
+      <p>Not sure how to sit or place your hands? Open <a href="#" data-go="menu">Lessons</a> and read the posture reminder.</p>
+      <p>When you finish the course, keep going here:</p><ul id="sites" class="links"></ul></div>
   </section>
 
   <section id="stats" class="hidden">
@@ -73,7 +83,7 @@
     <div class="card hidden res" id="result" role="status" tabindex="-1"></div>
   </section>
 </main>
-<script src="core.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="core.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

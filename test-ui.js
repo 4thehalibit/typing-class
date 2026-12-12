@@ -152,6 +152,26 @@ async function scenarios(){
   assert(d.querySelector("#city").getAttribute("aria-hidden")==="true"&&d.querySelector("#scene").getAttribute("aria-hidden")==="true");
   $("back").click(); const b=d.querySelector(".lesson"); assert(/1\.1 Index fingers, 0 of 3 stars/.test(b.getAttribute("aria-label")),b.getAttribute("aria-label"));
  }
+ // navigation bar: present on every page, marks the current page, and works mid-lesson
+ { const {w,d}=boot(); const $=id=>d.getElementById(id), cur=()=>[...d.querySelectorAll("nav button[aria-current=page]")].map(b=>b.id).join(",");
+   const nav=d.querySelector("header.nav nav"); assert(nav&&nav.getAttribute("aria-label")==="Main"&&!nav.closest("section"),"nav is outside every page");
+   assert.deepStrictEqual([...nav.querySelectorAll("button")].map(b=>b.textContent),["Lessons","Practice","Stats","Settings"]);
+   assert.strictEqual(cur(),"navlessons");
+   $("navsettings").click(); assert(!hid(d,"settings")&&hid(d,"menu")&&cur()==="navsettings","settings page");
+   assert($("theme")&&$("size")&&$("motion")&&$("unlock")&&$("reset"),"settings page holds the options");
+   assert(d.querySelectorAll("#sites a").length===6,"graduation sites listed in settings"); assert(/US QWERTY/.test($("settings").textContent));
+   $("theme").value="dark"; $("theme").dispatchEvent(new w.Event("change")); assert.strictEqual(d.documentElement.getAttribute("data-theme"),"dark","theme still changes from settings");
+   $("statsbtn").click(); assert(!hid(d,"stats")&&hid(d,"settings")&&cur()==="statsbtn","stats page");
+   $("navlessons").click(); assert(!hid(d,"menu")&&cur()==="navlessons");
+   $("navpractice").click(); assert(!hid(d,"menu"),"practice with no trouble keys stays on lessons"); assert(/No trouble keys yet/.test($("weaknote").textContent));
+   // mid-lesson: nav leaves the lesson, later keystrokes do nothing
+   w.__app.start(0); d.dispatchEvent(new w.KeyboardEvent("keydown",{key:"Enter",bubbles:true})); assert(!hid(d,"play")); const c0=w.__app.getCur();
+   $("navsettings").click(); assert(hid(d,"play")&&!hid(d,"settings")&&cur()==="navsettings");
+   d.dispatchEvent(new w.KeyboardEvent("keydown",{key:c0.text[0],bubbles:true})); assert.strictEqual(c0.pos,0,"typing after leaving does nothing");
+   d.querySelector("h1 a").click(); assert(!hid(d,"menu")&&cur()==="navlessons","brand link goes home");
+   // keyboard users can tab to every nav button
+   assert([...nav.querySelectorAll("button")].every(b=>b.tabIndex>=0&&b.type==="button"));
+ }
  // R8: touch device banner
  { const {w,d}=boot(); w.matchMedia=q=>({matches:q==="(pointer:coarse)"}); w.__app.menu(); assert(!hid(d,"nokb"),"needs-a-keyboard banner");
    w.matchMedia=q=>({matches:q==="(pointer:fine)"||q==="(any-pointer:fine)"}); w.__app.menu(); assert(hid(d,"nokb"));
